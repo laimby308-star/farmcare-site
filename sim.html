@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M20 3C9 3 4 9 4 15c0 2 .6 3.6 1.4 4.8C7 12 12 9 16 8c-4 2-8 6-9.6 12.4C8 21.4 9.8 22 12 22c6 0 9-6 8-19z%22 fill=%22%23c4ef4f%22/%3E%3C/svg%3E">
+</head>
+<body>
+<title>Симуляция AgroCare</title>
+<meta name="claude:search" content="Интерактивная симуляция умной теплицы FarmCare: центр управления, где два робота ездят по проходу, сканируют зоны A1–D2, поливают из своего бака, заряжаются на базе и находят болезни. Трёхмерная теплица со стеклянным каркасом, деревянными грядками, кустами томатов, лампами досветки и роботами R1, плюс плоская карта; смена дня и ночи, следами роботов и режимами состояния, температуры, влажности и индекса почвы. Рядом камера робота, роботы с зарядом и водой, карточка зоны, климат, график здоровых растений, журнал, уведомления, сканер листьев и сценарий показа. Похоже на диспетчерскую агротех-приложения.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool with an occasion finish: a greenhouse mission control
+   IDEA the control room of a robotic greenhouse at night: one big live map, instruments around it
+   PICTURE the greenhouse from above (or tilted in 3D) with robots, trails, water, scan pulses and day/night light
+   COLOUR fixed night palette: forest #0a2219 ground, panels #11301f, leaf lime #c4ef4f, tomato, sky blue for water
+   TYPE Unbounded 700 for numbers and titles + Onest
+   LAYOUT laptop: map left 56%, instruments right; charts and log below; phone: bar, map, camera, robots, zone, charts */
+:root{color-scheme:dark;--bg:#0a2219;--panel:#11301f;--panel2:#163a27;--line:#25503a;--ink:#e8f3ea;--mute:#9db8a5;--leaf:#c4ef4f;--tomato:#ff5b3a;--sky:#6fc3ff;--ok:#5bbf3a;--warn:#f0a030;--bad:#ff5b3a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(80% 60% at 30% 0%,#14432e,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font:15px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:40px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--ink);background:var(--panel2)}
+button:focus-visible,a:focus-visible,select:focus-visible,.zone:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.lime{background:var(--leaf);color:#0a2219}
+.ghost{background:transparent;border:1px solid var(--line)}
+.wrapx{padding-left:max(2.4vw,16px,env(safe-area-inset-left,0px));padding-right:max(2.4vw,16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:20;padding-block:calc(env(safe-area-inset-top,0px) + 10px) 10px;background:#0a2219e6;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topin{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;max-width:1600px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font:800 17px Unbounded,sans-serif}
+.brand small{color:var(--mute);font-size:12px;display:block;line-height:1.1}
+.clock{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font:700 15px Unbounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock svg{flex:none}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{min-height:32px;padding:4px 10px;background:none;color:var(--mute);border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--leaf)}
+.sp{flex:1}
+.toplinks{display:flex;gap:8px;flex-wrap:wrap}
+.toplinks a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+main{max-width:1600px;margin:0 auto;padding-block:16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px}
+.card h2{font:700 15px Unbounded,sans-serif;margin:0;letter-spacing:-.01em}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ch small{color:var(--mute);font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{min-height:34px;padding:5px 12px;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--mute);font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--leaf);color:#0a2219;border-color:var(--leaf)}
+.mapwrap{position:relative;aspect-ratio:600/780;max-height:calc(100vh - 210px);margin:0 auto;perspective:1600px}
+.mapwrap svg{width:100%;height:100%;display:block;transition:transform .9s cubic-bezier(.3,.7,.2,1);transform-origin:50% 55%}
+.mapwrap #map3d{position:absolute;inset:0;width:100%;height:100%;display:none;border-radius:22px;background:radial-gradient(120% 80% at 50% 0%,#e9f4f7,#cfe3d6);touch-action:none}
+.mapwrap.v3d{aspect-ratio:auto;height:max(460px,calc(100vh - 250px));max-height:none;max-width:none}
+@media(max-width:940px){.mapwrap.v3d{height:auto;aspect-ratio:4/5}}
+.mapwrap.v3d #map3d{display:block}.mapwrap.v3d svg{visibility:hidden}
+.v3ctl{position:absolute;right:10px;bottom:10px;display:none;gap:6px;z-index:3}.mapwrap.v3d .v3ctl{display:flex}
+.v3ctl button{width:38px;height:38px;min-height:0;padding:0;border-radius:12px;background:#0b2a1fd9;color:#eaf5e6;border:1px solid #ffffff2a;font:700 17px Onest,sans-serif;display:grid;place-items:center;backdrop-filter:blur(6px)}
+.v3ctl button:hover{border-color:#c4ef4f;color:#c4ef4f}
+.v3hint{position:absolute;left:10px;bottom:10px;display:none;font-size:12px;color:#eaf5e6;background:#0b2a1fb8;border-radius:999px;padding:5px 11px;z-index:3;pointer-events:none}.mapwrap.v3d .v3hint{display:block}
+@media(pointer:coarse){.v3hint{display:none!important}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.side{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(20px,2vw,26px)/1.1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:12px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.rob{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:6px}
+.rob:first-of-type{border-top:0;padding-top:0}
+.rob .r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rob .nm{font-weight:700;display:flex;align-items:center;gap:8px}
+.rob .st{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.meter{display:grid;grid-template-columns:62px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.meter i{height:7px;border-radius:7px;background:#ffffff14;overflow:hidden;display:block}
+.meter i em{display:block;height:100%;border-radius:7px;transition:width .4s}
+.meter b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.rob .acts{display:flex;gap:6px}
+.rob .acts button{min-height:32px;padding:4px 10px;font-size:12px}
+.cam{position:relative;border-radius:16px;overflow:hidden;background:#06150e;flex:1;min-height:200px}
+.camcard{display:flex;flex-direction:column}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%}
+.cam .rec{position:absolute;left:10px;top:10px;display:flex;gap:6px;align-items:center;font:700 11px Onest,sans-serif;background:#000a;border-radius:999px;padding:3px 9px}
+.cam .rec i{width:7px;height:7px;border-radius:50%;background:var(--tomato);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.zh h2{font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.alert{border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.alert b{display:block}
+.params{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px}
+.params div{padding:6px 0;border-bottom:1px solid var(--line)}
+.params div:nth-child(even){text-align:right;font-weight:700;white-space:nowrap}
+.params em{font-style:normal;font-weight:600;font-size:12px;margin-left:6px}
+.ai{background:var(--panel2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px}
+.ai b{display:block;margin-bottom:2px;color:var(--leaf)}
+.zf{font-size:12px;color:var(--mute);margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:16px}
+.chart{position:relative;height:180px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.big2{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px}
+.big2 b{font:700 24px Unbounded,sans-serif;display:block;font-variant-numeric:tabular-nums}
+.big2 span{font-size:12px;color:var(--mute)}
+#log{list-style:none;margin:0;padding:0;max-height:250px;overflow:auto}
+#log li{display:grid;grid-template-columns:46px 10px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;font-size:13px;border-bottom:1px solid var(--line)}
+#log time{color:var(--leaf);font-weight:700;font-variant-numeric:tabular-nums}
+.toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 80px);z-index:40;display:grid;gap:8px;width:min(340px,calc(100% - 32px));pointer-events:none}
+.toast{background:#06150ef2;border:1px solid var(--line);border-left:4px solid var(--leaf);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 10px 30px #0006;animation:tin .35s ease-out}
+.toast b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+@keyframes tin{from{transform:translateX(30px);opacity:0}}
+.story{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(820px,calc(100% - 32px));z-index:35;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--leaf);color:#0a2219;box-shadow:0 12px 40px #0008}
+.story p{margin:0;flex:1 1 300px;font-weight:600;font-size:15px;line-height:1.4}
+.story span{font:800 12px Unbounded,sans-serif;white-space:nowrap;background:#0a22191a;border-radius:999px;padding:4px 10px}
+.story button{background:#0a2219;color:var(--leaf)}
+.ovl{position:fixed;inset:0;background:#020a06c0;display:grid;place-items:center;padding:16px;z-index:50;overflow:auto}
+.sheet{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel)}
+.frame{aspect-ratio:4/3;border-radius:18px;background:#06150e;display:grid;place-items:center;position:relative;overflow:hidden}
+.frame img,.frame svg{width:100%;height:100%;object-fit:cover;display:block}
+.frame .tgt{position:absolute;inset:14% 22%;border:3px dashed var(--leaf);border-radius:14px}
+.frame p{position:absolute;bottom:10px;margin:0;font-weight:700;font-size:14px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.btnl{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--line)}
+.q{display:grid;gap:6px;margin-top:10px;font-weight:700;font-size:14px}
+select{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);width:100%}
+.h3{font:700 18px Unbounded,sans-serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.res{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;margin:12px 0}
+.checks{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:12px;padding:9px 12px;font-size:14px}
+.checks li::before{content:'✓';font-weight:800;color:var(--leaf)}
+.load{height:8px;border-radius:9px;background:var(--panel2);overflow:hidden;margin:14px 0 4px}
+.load i{display:block;height:100%;width:0;background:var(--leaf);animation:ld 1.5s ease-out forwards}
+@keyframes ld{to{width:100%}}
+.zone{cursor:pointer;outline:none}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pu 1.4s ease-out infinite}
+@keyframes pu{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.drops circle{animation:fall .9s linear infinite}.drops circle:nth-child(2){animation-delay:.3s}.drops circle:nth-child(3){animation-delay:.6s}
+@keyframes fall{from{transform:translateY(-6px);opacity:1}to{transform:translateY(12px);opacity:0}}
+kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--mute)}
+.keys{font-size:12px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.pulse,.drops circle,.cam .rec i,.toast{animation:none}.mapwrap svg{transition:none}}
+@media(max-width:1180px){.lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lower .card:last-child{grid-column:1/-1}}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}.mapwrap{max-height:none;max-width:560px}.sp{display:none}}
+@media(max-width:600px){.top{position:static}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.lower{grid-template-columns:minmax(0,1fr)}.lower .card:last-child{grid-column:auto}.card{padding:14px;border-radius:18px}.brand small{display:none}.keys{display:none}}
+</style>
+
+<header class="top wrapx"><div class="topin">
+  <a class="brand" href="index.html"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C9 3 4 9 4 15c0 2 .6 3.6 1.4 4.8C7 12 12 9 16 8c-4 2-8 6-9.6 12.4C8 21.4 9.8 22 12 22c6 0 9-6 8-19z" fill="#c4ef4f"/></svg><span><b>FarmCare</b><small>центр управления теплицей</small></span></a>
+  <span class="clock" id="clock" aria-live="off"><svg id="sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="ct">08:00</span></span>
+  <button class="lime" id="play" aria-label="Пауза">Пауза</button>
+  <div class="seg" role="group" aria-label="Скорость"><button data-sp="1" aria-pressed="true">1×</button><button data-sp="3" aria-pressed="false">3×</button><button data-sp="8" aria-pressed="false">8×</button></div>
+  <div class="seg" role="group" aria-label="Вид карты"><button data-v="3d" aria-pressed="false">3D</button><button data-v="2d" aria-pressed="true">2D</button></div>
+  <span class="sp"></span>
+  <button class="lime" id="demo">Сценарий показа</button>
+  <button id="scanBtn">Сканер</button>
+  <button class="ghost" id="reset">Сброс</button>
+  <span class="toplinks"><a href="index.html">Сайт проекта</a></span>
+</div></header>
+
+<main class="wrapx">
+  <div class="grid">
+    <section class="card">
+      <div class="ch"><div><h2>Теплица №1 · 8 зон · 1 240 растений</h2><small id="sub">Демо: данные генерирует симуляция. Нажмите на зону, чтобы открыть её карточку.</small></div>
+        <div class="tabs" role="group" aria-label="Режим карты"><button data-m="st" aria-pressed="true">Состояние</button><button data-m="t" aria-pressed="false">Температура</button><button data-m="m" aria-pressed="false">Влажность почвы</button><button data-m="i" aria-pressed="false">Индекс</button></div></div>
+      <div class="mapwrap" id="mapwrap"><canvas id="map3d" aria-label="Трёхмерный вид теплицы: нажмите на грядку, чтобы открыть зону"></canvas><div class="v3ctl"><button id="v3l" aria-label="Повернуть влево">⟲</button><button id="v3r" aria-label="Повернуть вправо">⟳</button><button id="v3in" aria-label="Приблизить">+</button><button id="v3out" aria-label="Отдалить">−</button><button id="v3h" aria-label="Исходный вид">⌂</button></div><span class="v3hint">Тяните, чтобы повернуть · клик по грядке</span><svg id="map" viewBox="0 0 600 780" role="img" aria-label="Карта теплицы: зоны A1–D2 и два робота"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="keys"><span><kbd>Пробел</kbd> пауза</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> скорость</span><span><kbd>V</kbd> 2D/3D</span><span><kbd>S</kbd> сканер</span></div>
+    </section>
+    <aside class="side">
+      <div class="kpis" id="kpis"></div>
+      <div class="two">
+        <section class="card"><div class="ch"><h2>Роботы</h2><small id="fleet"></small></div><div id="robots"></div></section>
+        <section class="card camcard"><div class="ch"><h2 id="camT">Камера</h2><small id="camS"></small></div><div class="cam"><canvas id="camv"></canvas><span class="rec"><i></i>LIVE</span></div></section>
+      </div>
+      <section class="card" id="zone"></section>
+    </aside>
+  </div>
+  <div class="lower">
+    <section class="card"><div class="ch"><h2>Климат в теплице</h2><small>за последние сутки</small></div><div class="big2"><div><b id="cT" style="color:#ff8a6a">—</b><span>воздух</span></div><div><b id="cH" style="color:var(--sky)">—</b><span>влажность</span></div><div><b id="cR">—</b><span>риск грибка</span></div></div><div class="chart" id="climChart"></div></section>
+    <section class="card"><div class="ch"><h2>Растения в норме</h2><small>снимок каждые 30 минут</small></div><div class="big2"><div><b id="hp">—</b><span>растений в норме</span></div><div><b id="hs" style="color:var(--warn)">—</b><span>общее состояние</span></div></div><div class="chart" id="healthChart"></div></section>
+    <section class="card"><div class="ch"><h2>Журнал работы</h2><small id="logN"></small></div><ol id="log"></ol></section>
+  </div>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="story" id="story" hidden><span id="stStep">Шаг 1</span><p id="stText"></p><button id="stStop">Завершить</button></div>
+<div class="ovl" id="scan" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="scT">
+  <div class="zh"><div><p class="note" style="margin:0">Диагностика растения</p><h2 id="scT" style="font:700 20px Unbounded,sans-serif">Сканер растений</h2></div><button class="ghost" id="scClose">Закрыть</button></div>
+  <div id="scBody"></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=['A','B','C','D'],BX=[50,365],BW=185,BH=145,BY=r=>90+r*165,STOP=r=>BY(r)+BH/2,BASE=64,AX=300,LANE=[-17,17],SPEED=26,CAP=12,PX=.05;
+const LV={ok:{lf:'#5fae3a',ld:'#3b7d24',fr:'#4f9a2f',c:'#5bbf3a',t:'Норма',d:'растение в порядке'},warn:{lf:'#f0a43a',ld:'#c9741a',fr:'#d8412f',c:'#f0a030',t:'Внимание',d:'нужно проверить'},bad:{lf:'#e2513b',ld:'#a92e1e',fr:'#7c1d12',c:'#ff5b3a',t:'Проблема',d:'требуется помощь'}};
+const DIS=['Фитофтороз','Мучнистая роса','Пятнистость'];
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,U=(a,b)=>a+(b-a)*rnd();
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+/* формулы из farm/services.py */
+const rs=(v,lo,hi,m)=>v>=lo&&v<=hi?100:Math.max(0,100-(v<lo?lo-v:v-hi)/m*100);
+const soilIndex=k=>Math.round((rs(k.m,40,70,40)+rs(k.st,15,25,15)+rs(k.ph,6.5,7,.3)+clamp(k.n,0,100))/4);
+const mSt=v=>v<40?['Маловато','warn']:v<=70?['Оптимально','ok']:['Многовато','warn'];
+const phSt=v=>v<5.5?['Кислая','warn']:v<6.5?['Слабокислая','warn']:v<=7.5?['Нейтральная','ok']:['Щелочная','warn'];
+const nSt=v=>v<33?['Низкий','warn']:v<=66?['Средний','warn']:['Высокий','ok'];
+const advice=k=>k.n<=66?'Добавьте компост перед следующей посадкой и повторите замер через неделю.':k.m<40?'Почва сухая: робот польёт зону.':k.m>70?'Почва переувлажнена: сократите полив.':k.ph<6.5?'Почва кисловата: внесите доломитовую муку.':'Всё в порядке, продолжайте в том же духе.';
+const lvl=z=>{const i=soilIndex(z.k);return z.k.d>=.5||i<50?'bad':z.k.d>=.25||i<75?'warn':'ok'};
+const S={play:true,speed:1,mode:'st',view:'2d',sc:null};const Z=id=>S.zones.find(z=>z.id===id);
+const hm=t=>{const m=((Math.floor(t)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const ghT=t=>22+5*Math.sin((t/60-9)/24*2*Math.PI),ghH=t=>70-10*Math.sin((t/60-9)/24*2*Math.PI);
+const night=t=>{const h=(t/60)%24,s=Math.sin((h-6)/12*Math.PI);return clamp(-s*1.3+.15,0,.62)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>Number(v).toFixed(d).replace('.',',');
+
+/* ---------- журнал и уведомления ---------- */
+const toast=(text,kind='')=>{const el=document.createElement('div');el.className='toast';el.style.borderLeftColor=kind?(LV[kind]||{c:'#6fc3ff'}).c:'#c4ef4f';const b=document.createElement('b');b.textContent=hm(S.t);el.append(b,document.createTextNode(text));
+  const box=$('#toasts');box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>el.remove(),4200)};
+const log=(text,k='',t=false)=>{S.log.unshift({t:hm(S.t),text,k});S.log.length=Math.min(S.log.length,60);if(t)toast(text,k)};
+const measure=z=>({m:+(z.m+U(-1.2,1.2)).toFixed(1),st:+(z.st+U(-.3,.3)).toFixed(1),ph:+(z.ph+U(-.04,.04)).toFixed(2),n:+(z.n+U(-1.5,1.5)).toFixed(1),d:z.d,aT:+(ghT(S.t)+z.ot).toFixed(1),aH:Math.round(ghH(S.t)+z.oh)});
+
+function init(){
+  seed=7;Object.assign(S,{t:480,zones:[],log:[],hist:[],clim:[],kpi:{scans:0,water:0,dist:0},snap:480,csnap:480,sel:'B2',zh:''});
+  R.forEach((r,ri)=>[0,1].forEach(s=>S.zones.push({id:r+(s+1),r:ri,s,m:U(54,64),st:U(18,23),ph:U(6.55,6.95),n:U(72,90),d:U(0,.06),dis:'',dr:U(.04,.07),ot:U(-1,1.5),oh:U(-3,3),plants:155,soil:ri===1?'Супесчаная':'Суглинок',treated:false})));
+  Object.assign(Z('B2'),{d:.58,dis:DIS[0],ot:4,oh:8});Object.assign(Z('A2'),{d:.33,dis:DIS[1],n:48});Object.assign(Z('D1'),{d:.27,dis:DIS[2],m:37,dr:.11});Object.assign(Z('C2'),{ph:6.1});
+  S.zones.forEach(z=>{z.k=measure(z);z.kt='07:40';z.by='Робот №'+(z.r<2?1:2)});
+  S.robots=[{id:0,name:'Робот №1',x:AX+LANE[0],y:STOP(0),b:87,w:9,st:'scan',tt:4,row:0,rows:[0,1],q:[1],water:[],trail:[],dist:0},{id:1,name:'Робот №2',x:AX+LANE[1],y:BASE,b:42,w:6,st:'move',ty:STOP(2),intent:'scan',row:2,rows:[2,3],q:[3],water:[],trail:[],dist:0}];
+  [88,88,75,75,62,62,62,62,62,50].forEach((v,i)=>S.hist.push({t:hm(180+i*30),v}));
+  for(let i=24;i>0;i--){const t=480-i*60;S.clim.push({t,T:ghT(t)+U(-.4,.4),H:ghH(t)+U(-1.5,1.5)})}
+  log('Робот №2 выехал с базы');log('Робот №1: обход участков A и B');log('Полив участка A','info');
+}
+
+/* ---------- роботы ---------- */
+const go=(r,y,intent)=>{r.st='move';r.ty=y;r.intent=intent};
+function next(r){
+  if(r.b<28){log(r.name+': заряд '+Math.round(r.b)+' %, еду на базу','warn',true);go(r,BASE,'base');return}
+  if(r.water.length&&r.w<1.5){log(r.name+': бак пуст, еду заправиться','warn',true);go(r,BASE,'base');return}
+  if(r.water.length){r.wz=r.water.shift();r.st='water';r.tt=6;return}
+  if(r.q.length){r.row=r.q.shift();go(r,STOP(r.row),'scan');return}
+  log(r.name+': обход завершён, возврат на базу');go(r,BASE,r.w<CAP*.6||r.b<70?'base':'idle');
+}
+function arrive(r){if(r.intent==='scan'){r.st='scan';r.tt=5}else if(r.intent==='base'){r.st='charge';log(r.name+' встал на зарядку и заправку')}else{r.st='idle';r.tt=18}}
+function finishScan(r){const ids=[R[r.row]+'1',R[r.row]+'2'];log('Сканирование зон '+ids.join(', '));S.kpi.scans+=2;
+  ids.forEach(id=>{const z=Z(id),was=lvl(z);z.k=measure(z);z.kt=hm(S.t);z.by=r.name;z.treated=false;const now=lvl(z);
+    if(z.k.m<40&&!r.water.includes(id))r.water.push(id);
+    if(now==='bad'&&was!=='bad')log('Зона '+id+': признаки заболевания','bad',true);
+    else if(now==='warn'&&was==='ok')log('Зона '+id+': нужно проверить','warn',true);
+    else if(now==='ok'&&was!=='ok')log('Зона '+id+': снова в норме','ok',true)});
+  next(r)}
+function stepRobot(r,dm){
+  r.b=Math.max(0,r.b-({move:.25,scan:.2,water:.35,idle:.03}[r.st]||0)*dm);
+  if(r.st==='move'){const d=SPEED*dm,dy=r.ty-r.y;r.x=AX+LANE[r.id];const mv=Math.min(Math.abs(dy),d);r.dist+=mv*PX;S.kpi.dist+=mv*PX;
+    if(Math.abs(dy)<=d){r.y=r.ty;arrive(r)}else r.y+=Math.sign(dy)*d;return}
+  if(r.st==='charge'){r.b=Math.min(100,r.b+2.4*dm);r.w=Math.min(CAP,r.w+3*dm);if(r.b>=100&&r.w>=CAP){log(r.name+': заряжен и заправлен','ok');r.st='idle';r.tt=6}return}
+  if(r.st==='water'){const z=Z(r.wz),use=Math.min(r.w,.25*dm);r.w-=use;S.kpi.water+=use;z.m=Math.min(64,z.m+4.5*dm)}
+  r.tt-=dm;if(r.tt>0)return;
+  if(r.st==='scan')finishScan(r);
+  else if(r.st==='water'){const z=Z(r.wz);z.k.m=+z.m.toFixed(1);log('Полив зоны '+r.wz+' · '+fmt(CAP-r.w>0?1.5:1.5)+' л','info',true);next(r)}
+  else if(r.st==='idle'){r.q=[...r.rows];log(r.name+': обход участков '+r.rows.map(i=>R[i]).join(' и '));next(r)}
+}
+function sendTo(id){const z=Z(id);let r=S.robots.find(x=>x.rows.includes(z.r));if(r.b<28||(r.st==='charge'&&r.b<60))r=S.robots.find(x=>x!==r);
+  if(r.st==='water')r.water.unshift(r.wz);
+  const prev=(r.st==='move'&&r.intent==='scan')||r.st==='scan'?[r.row]:[];
+  r.q=[...prev,...r.q].filter((x,i,a)=>x!==z.r&&a.indexOf(x)===i);r.row=z.r;go(r,STOP(z.r),'scan');log(r.name+' отправлен в зону '+id,'info',true);return r}
+function treat(z){if(z.treated)return;z.d=Math.min(z.d,.05);z.treated=true;log('Зона '+z.id+': проведена обработка','info',true)}
+function update(dm){
+  S.t+=dm;
+  S.zones.forEach(z=>{z.m=Math.max(8,z.m-z.dr*dm);z.n=Math.max(5,z.n-.002*dm);if(z.d>.15)z.d=Math.min(.95,z.d+.0012*dm*(ghH(S.t)>75?1.6:1))});
+  if(!S.sc&&rnd()<.0022*dm){const c=S.zones.filter(z=>z.d<.1);if(c.length){const z=c[Math.floor(rnd()*c.length)];z.d=.3;z.dis=DIS[Math.floor(rnd()*3)]}}
+  S.robots.forEach(r=>{stepRobot(r,dm);const tl=r.trail,l=tl[tl.length-1];if(!l||Math.abs(l[1]-r.y)>4)tl.push([r.x,r.y]);if(tl.length>26)tl.shift()});
+  if(S.t-S.snap>=30){S.snap+=30;S.hist.push({t:hm(S.snap),v:healthy()});if(S.hist.length>40)S.hist.shift()}
+  if(S.t-S.csnap>=60){S.csnap+=60;S.clim.push({t:S.csnap,T:ghT(S.csnap)+U(-.4,.4),H:ghH(S.csnap)+U(-1.5,1.5)});if(S.clim.length>25)S.clim.shift()}
+}
+const healthy=()=>Math.round(S.zones.filter(z=>lvl(z)==='ok').reduce((a,z)=>a+z.plants,0)/1240*100);
+
+/* ---------- карта ---------- */
+const map=$('#map');
+function buildMap(){
+  seed=11;const leaf=[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-9" rx="6.5" ry="10.5" transform="rotate(${a})"/>`).join('');
+  let h=`<defs><symbol id="pl" viewBox="-20 -20 40 40"><g style="fill:var(--lf)">${leaf}</g><circle r="6" style="fill:var(--ld)"/><circle cx="7" cy="6" r="3.3" style="fill:var(--fr)"/><circle cx="-6" cy="8" r="2.7" style="fill:var(--fr)"/></symbol>
+  <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fbf6"/><stop offset="1" stop-color="#c4dfcd"/></linearGradient>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>
+  <rect x="14" y="26" width="572" height="740" rx="38" fill="#5f9c42"/>`;
+  for(let i=0;i<70;i++){const p=i/70*2*Math.PI,x=300+Math.cos(p)*292,y=396+Math.sin(p)*378;h+=`<circle cx="${clamp(x,18,582).toFixed(0)}" cy="${clamp(y,30,762).toFixed(0)}" r="${U(9,16).toFixed(0)}" fill="${rnd()<.5?'#4f8d36':'#7cb85a'}"/>`}
+  h+=`<rect x="22" y="34" width="556" height="724" rx="32" fill="url(#gl)" stroke="#8fb39d" stroke-width="5"/><rect x="36" y="46" width="528" height="700" rx="22" fill="#e4ebe0"/>
+  <rect x="263" y="22" width="74" height="18" rx="4" fill="#a9c6b5" stroke="#7e9f8b" stroke-width="2"/><rect x="255" y="46" width="90" height="700" fill="#ece6db"/>
+  <line x1="300" y1="90" x2="300" y2="740" stroke="#cfc6b6" stroke-width="2" stroke-dasharray="10 12"/>
+  ${[0,1].map(i=>`<rect x="${AX+LANE[i]-15}" y="${BASE-22}" width="30" height="44" rx="8" fill="#c4ef4f33" stroke="#2f6b45" stroke-width="2" stroke-dasharray="4 4"/>`).join('')}
+  <text x="300" y="${BASE+38}" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6b45" font-family="Onest,sans-serif">база</text>`;
+  S.zones.forEach(z=>{const x=BX[z.s],y=BY(z.r);seed=z.r*7+z.s*3+5;let pl='';
+    for(let i=0;i<4;i++)for(let j=0;j<3;j++){const cx=x+BW/8+i*BW/4+U(-4,4),cy=y+BH/6+j*BH/3+U(-3,5);pl+=`<use href="#pl" x="${(cx-22).toFixed(1)}" y="${(cy-22).toFixed(1)}" width="44" height="44" transform="rotate(${U(-30,30).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`}
+    const lx=z.s?x+BW-46:x+8;
+    h+=`<g class="zone" id="z${z.id}" data-id="${z.id}" tabindex="0" role="button" aria-label="Зона ${z.id}">
+      <rect class="tray" x="${x}" y="${y}" width="${BW}" height="${BH}" rx="12" fill="#8a6a48" stroke-width="6"/><g>${pl}</g>
+      <rect class="ov" x="${x+3}" y="${y+3}" width="${BW-6}" height="${BH-6}" rx="10" opacity="0"/>
+      <rect class="wet" x="${x+3}" y="${y+3}" width="${BW-6}" height="${BH-6}" rx="10" fill="#6fc3ff" opacity="0"/>
+      <rect class="sel" x="${x-7}" y="${y-7}" width="${BW+14}" height="${BH+14}" rx="16" fill="none" stroke="#c4ef4f" stroke-width="3" stroke-dasharray="8 6" opacity="0"/>
+      <rect x="${lx}" y="${y+8}" width="38" height="24" rx="7" fill="#fff"/><text x="${lx+19}" y="${y+25}" text-anchor="middle" font-size="15" font-weight="800" fill="#17251b" font-family="Onest,sans-serif">${z.id}</text>
+      <g class="alertdot" opacity="0"><circle cx="${z.s?x+14:x+BW-14}" cy="${y+18}" r="9" fill="#ff5b3a"/><text x="${z.s?x+14:x+BW-14}" y="${y+23}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">!</text></g>
+      <g class="val" opacity="0"><rect x="${x+BW/2-50}" y="${y+BH/2-17}" width="100" height="34" rx="10" fill="#fff" fill-opacity=".93"/><text x="${x+BW/2}" y="${y+BH/2+7}" text-anchor="middle" font-size="18" font-weight="800" fill="#17251b" font-family="Onest,sans-serif"></text></g></g>`});
+  h+=`<rect id="nightOv" x="22" y="34" width="556" height="724" rx="32" fill="#06142e" opacity="0" pointer-events="none"/>`;
+  [[150,60],[450,60],[150,400],[450,400],[150,735],[450,735]].forEach(([x,y])=>h+=`<circle class="lampg" cx="${x}" cy="${y}" r="90" fill="url(#lamp)" opacity="0" pointer-events="none"/><circle class="lampd" cx="${x}" cy="${y}" r="5" fill="#fff3b0" opacity="0"/>`);
+  S.robots.forEach(r=>{h+=`<path id="tr${r.id}" fill="none" stroke="${r.id?'#6fc3ff':'#c4ef4f'}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55" pointer-events="none"/>`});
+  S.robots.forEach(r=>{h+=`<g id="rb${r.id}" pointer-events="none"><circle class="ring pulse" r="30" fill="none" stroke="#c4ef4f" stroke-width="3" opacity="0"/>
+    <ellipse cy="24" rx="17" ry="5" fill="#000" opacity=".2"/>
+    <rect x="-20" y="-15" width="7" height="14" rx="3" fill="#2b3a30"/><rect x="13" y="-15" width="7" height="14" rx="3" fill="#2b3a30"/><rect x="-20" y="5" width="7" height="14" rx="3" fill="#2b3a30"/><rect x="13" y="5" width="7" height="14" rx="3" fill="#2b3a30"/>
+    <rect x="-15" y="-22" width="30" height="44" rx="11" fill="#fff" stroke="#b9c9bd" stroke-width="2"/><rect x="-10" y="-16" width="20" height="12" rx="5" fill="#26332a"/>
+    <circle class="eye" cx="-4" cy="-10" r="2" fill="#7fd49a"/><circle class="eye" cx="4" cy="-10" r="2" fill="#7fd49a"/>
+    <rect x="-9" y="2" width="18" height="5" rx="2" fill="#dfe9da"/><rect class="bt" x="-9" y="2" width="18" height="5" rx="2" fill="#5bbf3a"/>
+    <text y="18" text-anchor="middle" font-size="11" font-weight="800" fill="#2f6b45" font-family="Onest,sans-serif">${r.id+1}</text>
+    <g class="drops" opacity="0" fill="#3a8fd8"><circle cx="-28" cy="0" r="3.5"/><circle cx="-32" cy="6" r="3"/><circle cx="-26" cy="10" r="2.5"/></g></g>`});
+  map.innerHTML=h;
+  map.querySelectorAll('.zone').forEach(g=>{const f=()=>{S.sel=g.dataset.id;S.zh='';render()};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
+}
+const mix=(a,b,t)=>{t=clamp(t);const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function paintMap(){
+  S.zones.forEach(z=>{const g=$('#z'+z.id),l=lvl(z),L=LV[l];g.style.cssText=`--lf:${L.lf};--ld:${L.ld};--fr:${L.fr}`;
+    g.querySelector('.tray').setAttribute('stroke',L.c);g.querySelector('.sel').setAttribute('opacity',S.sel===z.id?1:0);g.querySelector('.alertdot').setAttribute('opacity',l==='bad'?1:0);
+    const ov=g.querySelector('.ov'),val=g.querySelector('.val');let c=null,t='';
+    if(S.mode==='t'){const v=z.k.aT;c=v<24?mix('#6fb7e8','#f6d36b',(v-17)/7):mix('#f6d36b','#e8573a',(v-24)/6);t=fmt(v)+' °C'}
+    else if(S.mode==='m'){const v=z.k.m;c=mix('#f0dca8','#2f7fcf',(v-15)/55);t=Math.round(v)+' %'}
+    else if(S.mode==='i'){const v=soilIndex(z.k);c=v>=75?'#8fcf55':v>=50?'#f5b04a':'#f2735a';t=v+' / 100'}
+    ov.setAttribute('opacity',c?.66:0);if(c)ov.setAttribute('fill',c);val.setAttribute('opacity',c?1:0);val.querySelector('text').textContent=t});
+  const nf=night(S.t);$('#nightOv').setAttribute('opacity',nf.toFixed(2));$$('.lampg').forEach(e=>e.setAttribute('opacity',(nf*1.1).toFixed(2)));$$('.lampd').forEach(e=>e.setAttribute('opacity',nf>.1?1:0));
+}
+function moveRobots(){S.robots.forEach(r=>{const g=$('#rb'+r.id);g.setAttribute('transform',`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)})`);
+  g.querySelector('.ring').setAttribute('opacity',r.st==='scan'?1:0);g.querySelector('.drops').setAttribute('opacity',r.st==='water'?1:0);
+  const bt=g.querySelector('.bt');bt.setAttribute('width',(18*r.b/100).toFixed(1));bt.setAttribute('fill',r.b<28?'#ff5b3a':r.b<45?'#f0a030':'#5bbf3a');
+  $('#tr'+r.id).setAttribute('d',r.trail.length>1?'M'+r.trail.map(p=>p[0].toFixed(0)+' '+p[1].toFixed(0)).join('L')+'L'+r.x.toFixed(0)+' '+r.y.toFixed(0):'')});
+  S.zones.forEach(z=>{const w=S.robots.some(r=>r.st==='water'&&r.wz===z.id);$('#z'+z.id).querySelector('.wet').setAttribute('opacity',w?(.25+.15*Math.sin(performance.now()/200)).toFixed(2):0)})}
+
+/* ---------- камера робота ---------- */
+const camv=$('#camv'),cx=camv.getContext('2d');let camR=0;
+function drawCam(now){const r0=camv.getBoundingClientRect();if(!r0.width)return;const dpr=Math.min(2,devicePixelRatio||1),W=r0.width,H=r0.height;
+  if(camv.width!==Math.round(W*dpr)){camv.width=Math.round(W*dpr);camv.height=Math.round(H*dpr)}cx.setTransform(dpr,0,0,dpr,0,0);
+  const sc=S.robots.find(r=>r.st==='scan'),r=sc||S.robots[camR%2];const t=now/1000,nf=night(S.t);
+  $('#camT').textContent='Камера · '+r.name;
+  cx.fillStyle='#06150e';cx.fillRect(0,0,W,H);
+  if(r.st==='scan'||r.st==='water'){const z=r.st==='water'?Z(r.wz):Z(R[r.row]+(Math.floor(t/2)%2+1));$('#camS').textContent=(r.st==='water'?'полив ':'скан ')+z.id;
+    const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#24572f');g.addColorStop(1,'#123a20');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    seed=z.r*9+z.s*5+1;for(let i=0;i<7;i++){const lx=U(0,W),ly=U(0,H),s=U(.5,1.1)*H*.55,a=U(-1,1);cx.save();cx.translate(lx,ly);cx.rotate(a);
+      cx.fillStyle=i===3?'#8fcf55':mix('#3f8f2c','#6fbf45',U(0,1));cx.beginPath();cx.ellipse(0,0,s*.28,s*.55,0,0,7);cx.fill();cx.strokeStyle='#c8e39066';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,-s*.5);cx.lineTo(0,s*.5);cx.stroke();
+      if(z.d>=.25&&i%2===1)for(let k=0;k<Math.round(2+z.d*5);k++){cx.fillStyle=z.dis==='Мучнистая роса'?'#f4f4eccc':z.dis==='Пятнистость'?'#c8452c':'#6b3a1f';cx.beginPath();cx.ellipse(U(-s*.18,s*.18),U(-s*.4,s*.4),s*.05+2,s*.04+2,0,0,7);cx.fill()}cx.restore()}
+    if(r.st==='water'){cx.strokeStyle='#6fc3ffaa';cx.lineWidth=2;for(let i=0;i<30;i++){const x=(i*37+t*120)%W,y=(i*53+t*400)%H;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-4,y+12);cx.stroke()}}
+    else{const sy=(t*80)%(H+40)-20;cx.fillStyle='#c4ef4f26';cx.fillRect(0,sy-16,W,32);cx.fillStyle='#c4ef4f';cx.fillRect(0,sy,W,2);
+      if(z.d>=.25){cx.strokeStyle='#ff5b3a';cx.lineWidth=2;cx.setLineDash([6,4]);cx.strokeRect(W*.55,H*.25,W*.22,H*.32);cx.setLineDash([]);cx.fillStyle='#ff5b3a';cx.font='700 12px Onest,sans-serif';cx.fillText(z.dis+' '+Math.round(50+z.d*60)+'%',W*.55,H*.22)}}
+  }else{$('#camS').textContent=r.st==='charge'?'на базе':r.st==='idle'?'ожидает':'в пути';
+    cx.strokeStyle='#ffffff14';for(let i=0;i<14;i++){const y=((i*40+(r.st==='move'?t*160:0))%(H+40))-20;cx.beginPath();cx.moveTo(W*.5-W*.05,y);cx.lineTo(W*.5-W*.6,y+H*.4);cx.moveTo(W*.5+W*.05,y);cx.lineTo(W*.5+W*.6,y+H*.4);cx.stroke()}
+    cx.fillStyle='#ece6db22';cx.beginPath();cx.moveTo(W*.42,0);cx.lineTo(W*.58,0);cx.lineTo(W*.95,H);cx.lineTo(W*.05,H);cx.fill();
+    cx.fillStyle='#e8f3ea';cx.font='700 14px Onest,sans-serif';cx.textAlign='center';
+    cx.fillText(r.st==='charge'?`Зарядка ${Math.round(r.b)} % · вода ${fmt(r.w)} л`:r.st==='idle'?'Ожидает следующего обхода':r.intent==='base'?'Едет на базу':'Едет к участку '+R[r.row],W/2,H/2);cx.textAlign='start'}
+  if(nf>.05){cx.fillStyle=`rgba(6,20,46,${(nf*.6).toFixed(2)})`;cx.fillRect(0,0,W,H)}
+  cx.fillStyle='#ffffffb0';cx.font='600 11px ui-monospace,monospace';cx.fillText(hm(S.t)+'  '+r.name+'  x'+Math.round(r.x)+' y'+Math.round(r.y),10,H-10)}
+
+/* ---------- панели ---------- */
+const robotIcon=c=>`<svg width="22" height="22" viewBox="-30 -30 60 60" aria-hidden="true"><rect x="-15" y="-22" width="30" height="44" rx="11" fill="#fff"/><rect x="-10" y="-16" width="20" height="12" rx="5" fill="#26332a"/><circle cx="-4" cy="-10" r="3" fill="${c}"/><circle cx="4" cy="-10" r="3" fill="${c}"/></svg>`;
+function rStatus(r){if(r.st==='scan')return['Сканирует '+R[r.row]+'1, '+R[r.row]+'2','var(--ok)'];if(r.st==='water')return['Поливает '+r.wz,'var(--sky)'];
+  if(r.st==='move')return[r.intent==='scan'?'Едет к участку '+R[r.row]:r.intent==='base'?'Едет на базу':'Возвращается',r.intent==='base'?'var(--warn)':'var(--ok)'];if(r.st==='charge')return['Зарядка и заправка','var(--warn)'];return['Ожидает','var(--mute)']}
+const meter=(n,v,max,u,c)=>`<div class="meter"><span>${n}</span><i><em style="width:${(v/max*100).toFixed(0)}%;background:${c}"></em></i><b>${u}</b></div>`;
+function render(){
+  $('#ct').textContent=hm(S.t);const h=(S.t/60)%24,nf=night(S.t);
+  $('#sun').innerHTML=nf>.3?'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="#c9d7ff"/>':'<circle cx="12" cy="12" r="5" fill="#ffd34d"/>'+[0,45,90,135,180,225,270,315].map(a=>`<line x1="12" y1="2" x2="12" y2="4.5" stroke="#ffd34d" stroke-width="2" stroke-linecap="round" transform="rotate(${a} 12 12)"/>`).join('');
+  const hp=healthy(),st=hp>=75?['Стабильное','ok']:hp>=50?['Нужно внимание','warn']:['Требуется помощь','bad'];
+  $('#kpis').innerHTML=[[hp+' %','растений в норме',LV[st[1]].c],[S.kpi.scans,'сканов зон',''],[fmt(S.kpi.water)+' л','воды вылито','#6fc3ff'],[Math.round(S.kpi.dist)+' м','проехали роботы','']].map(([b,s,c])=>`<div class="kpi"><b style="${c?'color:'+c:''}">${b}</b><span>${s}</span></div>`).join('');
+  $('#fleet').textContent=S.robots.filter(r=>r.st!=='charge'&&r.st!=='idle').length+' из 2 в работе';
+  $('#robots').innerHTML=S.robots.map(r=>{const[s,c]=rStatus(r),bc=r.b<28?'var(--bad)':r.b<45?'var(--warn)':'var(--ok)';
+    return`<div class="rob"><div class="r1"><span class="nm">${robotIcon(r.st==='charge'?'#f0a030':'#7fd49a')}${r.name}</span><span class="st"><span class="dot" style="background:${c}"></span>${s}</span></div>
+      ${meter('Заряд',r.b,100,Math.round(r.b)+' %',bc)}${meter('Вода',r.w,CAP,fmt(r.w)+' л','var(--sky)')}<div class="meter"><span>Пробег</span><span style="grid-column:2/4;color:var(--ink);text-align:right;font-weight:700">${Math.round(r.dist)} м · участки ${r.rows.map(i=>R[i]).join(', ')}</span></div></div>`}).join('');
+  const cl=S.clim.at(-1),T=ghT(S.t),Hh=ghH(S.t);$('#cT').textContent=fmt(T)+' °C';$('#cH').textContent=Math.round(Hh)+' %';$('#cR').textContent=Hh>=75?'высокий':'низкий';$('#cR').style.color=Hh>=75?'var(--bad)':'var(--ok)';
+  $('#hp').textContent=hp+' %';$('#hs').textContent=st[0];$('#hs').style.color=LV[st[1]].c;
+  drawClimate();drawHealth();renderZone();
+  $('#log').innerHTML=S.log.slice(0,30).map(e=>`<li><time>${e.t}</time><span class="dot" style="background:${e.k?(LV[e.k]||{c:'#6fc3ff'}).c:'#25503a'}"></span><span>${esc(e.text)}</span></li>`).join('');$('#logN').textContent=S.log.length+' событий';
+  paintMap();
+}
+function drawClimate(){const box=$('#climChart'),W=box.clientWidth,H=box.clientHeight;if(!W)return;const d=S.clim,L=30,Rr=36,Tp=8,B=22,iw=W-L-Rr,ih=H-Tp-B,n=d.length;
+  const X=i=>L+i/(n-1)*iw,Yt=v=>Tp+(1-(v-15)/15)*ih,Yh=v=>Tp+(1-(v-50)/40)*ih;
+  const pt=d.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Yt(p.T).toFixed(1)).join(''),ph=d.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Yh(p.H).toFixed(1)).join('');
+  let risk='';d.forEach((p,i)=>{if(i&&p.H>=75)risk+=`<rect x="${X(i-1)}" y="${Tp}" width="${X(i)-X(i-1)}" height="${ih}" fill="#ff5b3a" opacity=".1"/>`});
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Температура и влажность воздуха за сутки">${risk}${[15,20,25,30].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Yt(v)}" y2="${Yt(v)}" stroke="#25503a"/><text x="${L-5}" y="${Yt(v)+4}" text-anchor="end" font-size="10" fill="#9db8a5">${v}°</text>`).join('')}
+    ${[50,70,90].map(v=>`<text x="${W-Rr+5}" y="${Yh(v)+4}" font-size="10" fill="#6fc3ff">${v}%</text>`).join('')}
+    ${[0,8,16,24].filter(i=>i<n).map(i=>`<text x="${X(i)}" y="${H-5}" text-anchor="middle" font-size="10" fill="#9db8a5">${hm(d[i].t)}</text>`).join('')}
+    <path d="${ph}" fill="none" stroke="#6fc3ff" stroke-width="2" stroke-dasharray="5 4"/><path d="${pt}" fill="none" stroke="#ff8a6a" stroke-width="2.5"/>
+    <circle cx="${X(n-1)}" cy="${Yt(d[n-1].T)}" r="4" fill="#ff8a6a"/><circle cx="${X(n-1)}" cy="${Yh(d[n-1].H)}" r="4" fill="#6fc3ff"/></svg>`}
+function drawHealth(){const box=$('#healthChart'),W=box.clientWidth,H=box.clientHeight;if(!W)return;const d=S.hist,L=30,Rr=10,Tp=8,B=22,iw=W-L-Rr,ih=H-Tp-B,n=d.length;
+  const X=i=>L+(n>1?i/(n-1):0)*iw,Y=v=>Tp+(1-v/100)*ih;const line=d.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Доля растений в норме по времени"><defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c4ef4f" stop-opacity=".35"/><stop offset="1" stop-color="#c4ef4f" stop-opacity="0"/></linearGradient></defs>
+    <rect x="${L}" y="${Y(100)}" width="${iw}" height="${Y(75)-Y(100)}" fill="#5bbf3a" opacity=".07"/>
+    ${[0,50,75,100].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#25503a"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#9db8a5">${v}</text>`).join('')}
+    <text x="${W-Rr}" y="${Y(100)+12}" text-anchor="end" font-size="10" fill="#5bbf3a">зона «Стабильное»</text>
+    <path d="${line}L${X(n-1)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#hg)"/><path d="${line}" fill="none" stroke="#c4ef4f" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${X(n-1)}" cy="${Y(d[n-1].v)}" r="4.5" fill="#c4ef4f"/>
+    ${[0,Math.floor((n-1)/2),n-1].map(i=>`<text x="${X(i)}" y="${H-5}" text-anchor="middle" font-size="10" fill="#9db8a5">${d[i].t}</text>`).join('')}</svg>`}
+function renderZone(){const z=Z(S.sel),l=lvl(z),k=z.k,idx=soilIndex(k),L=LV[l],ill=k.d>=.25,prob=Math.round(50+k.d*60);
+  const row=(n,v,s)=>`<div>${n}</div><div>${v}${s?`<em style="color:${s[1]==='ok'?'var(--ok)':LV[s[1]].c}">${s[0]}</em>`:''}</div>`;
+  const rec=ill?(z.dis==='Фитофтороз'?'Обнаружены признаки фитофтороза. Рекомендуется обработка фунгицидом и снижение влажности воздуха до 60 %.':z.dis==='Мучнистая роса'?'Похоже на мучнистую росу. Удалите поражённые листья, проветрите теплицу и обработайте зону препаратом с серой.':'Пятна на листьях: удалите поражённые листья, поливайте под корень и проверьте соседние растения.'):advice(k);
+  const zh=`<div class="zh"><h2>Зона ${z.id}</h2><span class="pill" style="background:${L.c}26;color:${L.c}"><span class="dot" style="background:${L.c}"></span>${L.t}</span></div>
+    ${l!=='ok'?`<div class="alert" style="background:${L.c}1f"><b style="color:${L.c}">${l==='bad'?'Требует внимания':'Нужно проверить'}</b>${ill?`Возможное заболевание: ${esc(z.dis)}, вероятность ${prob} %`:'Показатели почвы вне нормы'}</div>`:''}
+    <div class="params">${row('Воздух',fmt(k.aT)+' °C',k.aT>27?['Жарко','warn']:null)}${row('Влажность воздуха',k.aH+' %',k.aH>80?['Высокая','warn']:null)}${row('Влажность почвы',fmt(k.m)+' %',mSt(k.m))}${row('Кислотность pH',fmt(k.ph,2),phSt(k.ph))}${row('Азот (N)',fmt(k.n),nSt(k.n))}${row('Индекс почвы',idx,idx>=75?['Хорошо','ok']:['Низкий',idx<50?'bad':'warn'])}${row('Почва · растений',z.soil+' · '+z.plants)}</div>
+    <div class="ai"><b>Рекомендация ИИ</b>${rec}</div>
+    <div class="zf">Проверено в ${z.kt}, ${z.by}${z.treated?' · обработка проведена, ждём повторной проверки':''}</div>
+    <div class="btns">${ill&&!z.treated?'<button class="lime" id="treat">Обработать зону</button>':''}<button id="send">Отправить робота</button><button id="zscan">Сканировать лист</button></div>`;
+  if(zh!==S.zh){S.zh=zh;$('#zone').innerHTML=zh}}
+$('#legend').innerHTML=['ok','warn','bad'].map(k=>`<span><span class="dot" style="background:${LV[k].c}"></span>${LV[k].t} — ${LV[k].d}</span>`).join('')+'<span><span class="dot" style="background:#c4ef4f"></span>след Робота №1</span><span><span class="dot" style="background:#6fc3ff"></span>след Робота №2</span>';
+
+/* ---------- управление ---------- */
+const setSpeed=sp=>{S.speed=sp;$$('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.sp===sp))};
+const setView=(v,user)=>{if(v==='3d'&&!window.__sim3d)v='2d';if(user)S.userView=true;S.view=v;$('#mapwrap').classList.toggle('v3d',v==='3d');$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v))};
+const setPlay=p=>{S.play=p;$('#play').textContent=p?'Пауза':'Старт';$('#play').setAttribute('aria-label',p?'Пауза':'Старт')};
+$('#play').onclick=()=>setPlay(!S.play);
+$$('[data-sp]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.sp));
+$$('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v,true));
+$$('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;$$('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));paintMap()});
+$('#reset').onclick=()=>{stopScenario();init();buildMap();render();moveRobots()};
+$('#zone').onclick=e=>{const b=e.target.closest('button');if(!b)return;const z=Z(S.sel);if(b.id==='treat')treat(z);else if(b.id==='send')sendTo(z.id);else if(b.id==='zscan'){openScan(z.id);return}S.zh='';render()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(!$('#scan').hidden){if(e.key==='Escape')closeScan();return}
+  if(e.code==='Space'){e.preventDefault();setPlay(!S.play)}else if(e.key==='1')setSpeed(1);else if(e.key==='2')setSpeed(3);else if(e.key==='3')setSpeed(8);else if(e.key==='v'||e.key==='V'||e.key==='м')setView(S.view==='2d'?'3d':'2d',true);else if(e.key==='s'||e.key==='S'||e.key==='ы')openScan()});
+
+/* ---------- сканер растений ---------- */
+const SC={zone:'B2',img:null,step:'cam',ans:''};
+const DINFO={'Фитофтороз':{sym:'Пятна на листьях',d:'Тёмные пятна на листьях могут указывать на грибковую инфекцию.',rec:['Удалите поражённые листья','Снизьте полив и влажность воздуха до 60 %','Обработайте фунгицидом по инструкции','Проверьте соседние растения']},
+  'Мучнистая роса':{sym:'Белый налёт',d:'Белый налёт на листьях: грибок, который любит сырость и плохое проветривание.',rec:['Удалите поражённые листья','Проветрите теплицу','Обработайте препаратом с серой по инструкции','Проверьте соседние растения']},
+  'Пятнистость':{sym:'Пятна на листьях',d:'Мелкие пятна часто появляются, когда поливают по листьям.',rec:['Удалите листья с пятнами','Поливайте под корень','Используйте медьсодержащий препарат по инструкции','Проверьте соседние растения']}};
+const QS=[['Что за растение?',['Томат','Огурец','Перец']],['Как часто поливаете?',['Каждый день','Раз в 2–3 дня','Раз в неделю']],['Какая почва?',['Влажная','Нормальная','Сухая']],['Использовали удобрения?',['Да','Нет']],['Что заметили?',['Пятна на листьях','Белый налёт','Желтеют листья','Ничего необычного']]];
+function leafSvg(z){const ill=z.d>=.25,pw=z.dis==='Мучнистая роса';seed=21;const sp=ill?[[-14,-30],[10,-12],[-8,6],[12,24],[-12,38],[6,-40],[-4,-16]].slice(0,Math.round(2+z.d*6)):[];const c=pw?'#f4f4ee':z.dis==='Пятнистость'?'#c8452c':'#6b3a1f';
+  return`<svg viewBox="-60 -70 120 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-90" y="-90" width="180" height="180" fill="#163a27"/><path d="M0-58C34-40 38 20 0 58C-38 20-34-40 0-58z" fill="#7cb85a"/><path d="M0-52V54" stroke="#e7e39a" stroke-width="3"/>${[-30,-10,10,30].map(y=>`<path d="M0 ${y}l18-12M0 ${y}l-18-12" stroke="#a8d27f" stroke-width="2" fill="none"/>`).join('')}${sp.map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="${pw?8:5}" ry="${pw?6:4.5}" fill="${c}" opacity=".92"/>`).join('')}</svg>`}
+const scanResult=z=>{const ill=z.d>=.25,inf=DINFO[z.dis];return{ill,inf,prob:ill?Math.min(97,Math.round(50+z.d*60)+(SC.ans===inf.sym?3:0)):Math.min(98,Math.round(90+(.25-z.d)*30))}};
+function renderScan(){const z=Z(SC.zone),b=$('#scBody'),pic=SC.img?`<img src="${SC.img}" alt="Фото листа">`:leafSvg(z);
+  if(SC.step==='cam')b.innerHTML=`<label class="q" for="scZone">Зона теплицы<select id="scZone">${S.zones.map(x=>`<option${x.id===z.id?' selected':''}>${x.id}</option>`).join('')}</select></label>
+    <div class="frame" style="margin-top:12px"><div class="tgt"></div><p>Поместите лист в рамку</p></div><p class="note">Сделайте фото листа или выберите снимок из галереи.</p>
+    <div class="row2"><button class="lime" data-a="shot">Сделать снимок</button><label class="btnl">Загрузить из галереи<input type="file" accept="image/*" id="scFile" hidden></label></div>`;
+  else if(SC.step==='q'){const pre=z.d>=.25?DINFO[z.dis].sym:'Ничего необычного';
+    b.innerHTML=`<h3 class="h3">Уточним симптомы</h3><p class="note" style="margin-top:0">Ответьте на несколько вопросов, так анализ будет точнее.</p>${QS.map(([t,o],i)=>`<label class="q" for="q${i}">${t}<select id="q${i}">${o.map(v=>`<option${(i===4&&v===pre)||(i===2&&z.d>=.25&&v==='Влажная')?' selected':''}>${v}</option>`).join('')}</select></label>`).join('')}<button class="lime" data-a="analyze" style="width:100%;margin-top:16px">Продолжить анализ</button>`}
+  else if(SC.step==='load')b.innerHTML=`<div class="frame">${pic}</div><p style="font-weight:700;margin:16px 0 0">Анализируем снимок зоны ${z.id}…</p><div class="load"><i></i></div>`;
+  else{const{ill,inf,prob}=scanResult(z);
+    b.innerHTML=(ill?`<div class="alert" style="background:#ff5b3a22"><b style="color:var(--bad)">Возможно обнаружено заболевание</b>Вероятность: ${prob} %</div>`:`<div class="alert" style="background:#5bbf3a22"><b style="color:var(--ok)">Признаков заболевания не найдено</b>Растение выглядит здоровым, уверенность ${prob} %</div>`)+
+    `<div class="res"><div class="frame" style="aspect-ratio:3/4">${pic}</div><div><h3 class="h3">${ill?z.dis:'Здоровое растение'}</h3><p class="note" style="margin-top:0">${ill?inf.d:'Продолжайте обычный уход: полив под корень и проветривание.'}</p><p class="note">Зона ${z.id}${z.treated?' · обработка уже проведена':''}</p></div></div>
+    <b>Рекомендации</b><ul class="checks">${(ill?inf.rec:['Поливайте утром или после 18:00','Следите за влажностью воздуха','Повторите скан через неделю']).map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="row2">${ill&&!z.treated?`<button class="lime" data-a="treat">Обработать зону ${z.id}</button>`:''}<button data-a="save">Сохранить в журнал</button><button class="ghost" data-a="again">Сканировать ещё раз</button></div>
+    <p class="note">Учебный режим: результат берётся из симуляции, нейросеть пока не подключена.</p>`}}
+function openScan(id){SC.zone=id||S.sel;SC.img=null;SC.step='cam';renderScan();$('#scan').hidden=false;$('#scClose').focus()}
+function closeScan(){$('#scan').hidden=true}
+$('#scanBtn').onclick=()=>openScan();$('#scClose').onclick=closeScan;$('#scan').onclick=e=>{if(e.target.id==='scan')closeScan()};
+$('#scBody').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const z=Z(SC.zone);
+  if(a==='shot'){SC.img=null;SC.step='q'}else if(a==='analyze'){SC.ans=$('#q4').value;SC.step='load';setTimeout(()=>{if(SC.step==='load'){SC.step='res';renderScan()}},1500)}
+  else if(a==='treat'){treat(z);S.zh='';render()}else if(a==='save'){const{ill,prob}=scanResult(z);log('Скан листа '+z.id+': '+(ill?z.dis+', '+prob+' %':'растение здорово'),ill?'bad':'ok',true);closeScan();render();return}
+  else if(a==='again'){SC.img=null;SC.step='cam'}renderScan()};
+$('#scBody').onchange=e=>{if(e.target.id==='scZone')SC.zone=e.target.value;else if(e.target.id==='scFile'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>{SC.img=fr.result;SC.step='q';renderScan()};fr.readAsDataURL(e.target.files[0])}};
+
+/* ---------- сценарий показа ---------- */
+const BADZ=['B2','A2','D1'];
+const SCN=[
+  {txt:'Робот №1 проверил зону B2 и нашёл признаки фитофтороза. Зона на карте красная, приложение прислало уведомление.',wait:6,on:()=>{S.sel='B2';S.zh=''}},
+  {txt:'Фермер сфотографировал лист из зоны B2: сканер подтверждает фитофтороз и даёт план действий.',wait:7,on:()=>{openScan('B2');SC.ans='Пятна на листьях';SC.step='res';renderScan()}},
+  {txt:'По рекомендации ИИ проблемные зоны B2, A2 и D1 обработаны.',wait:4,on:()=>{closeScan();BADZ.forEach(id=>treat(Z(id)))}},
+  {txt:'Роботы получили команды и едут перепроверять обработанные зоны. Смотрите на камеру справа.',wait:1.5,on:()=>{setView('3d');sendTo('B2');sendTo('D1')},until:()=>BADZ.every(id=>lvl(Z(id))==='ok')},
+  {txt:'Все зоны снова зелёные, общее состояние: «Стабильное». Так FarmCare находит проблему и помогает её решить.',wait:Infinity}];
+function enterStep(){const st=SCN[S.sc.i];S.sc.el=0;st.on&&st.on();$('#story').hidden=false;$('#stStep').textContent='Шаг '+(S.sc.i+1)+' из '+SCN.length;$('#stText').textContent=st.txt;$('#stStop').textContent=S.sc.i===SCN.length-1?'Готово':'Завершить';render()}
+function scTick(dt){const sc=S.sc,st=SCN[sc.i];if(st.until&&!st.until()){sc.el=0;return}sc.el+=dt;if(sc.el>=st.wait){sc.i++;enterStep()}}
+function stopScenario(){if(!S.sc)return;S.sc=null;$('#story').hidden=true;setSpeed(1)}
+$('#demo').onclick=()=>{closeScan();init();buildMap();S.robots[1].b=80;setPlay(true);setSpeed(3);S.sc={i:0,el:0};enterStep();moveRobots()};
+$('#stStop').onclick=stopScenario;
+
+window.SIM={S,Z,lvl,LV,night,soilIndex,BX,BW,BH,BY,AX,LANE,BASE,mix,fmt,render:()=>render(),setView,ready:()=>{if(!S.userView)setView('3d')}};
+/* ---------- запуск ---------- */
+init();buildMap();render();moveRobots();
+setInterval(()=>camR++,6000);
+let last=performance.now(),acc=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(S.play&&S.sc)scTick(dt);
+  if(S.play){let dm=dt*2*S.speed;while(dm>0){const s=Math.min(dm,.5);update(s);dm-=s}acc+=dt;if(acc>.35){acc=0;render()}}
+  moveRobots();drawCam(now);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+try{
+/* ================= 3D-вид теплицы для симуляции ================= */
+(function(){
+const SIM=window.SIM;if(!SIM)return;
+const {S,Z,lvl,LV,night,soilIndex,BX,BW,BH,BY,AX,LANE,BASE,mix,fmt}=SIM;
+const wrap=document.getElementById('mapwrap'),cv=document.getElementById('map3d');
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});if(!renderer.getContext())throw 0}catch(e){return}
+const PI=Math.PI,V=THREE.Vector3,coarse=matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(renderer),.04).texture;
+const camera=new THREE.PerspectiveCamera(34,1,.1,200);
+const W=(x,y)=>[(x-300)/40,(y-396)/40];
+/* свет */
+const hemi=new THREE.HemisphereLight(0xeaf6ff,0x5a6b45,.7);const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'#ffffff88');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d8,2.2);sun.position.set(-8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:50});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;scene.add(sun);
+/* текстуры */
+const ctex=(w,h,f,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');f(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t};
+let sd=5;const rr=()=>(sd=sd*16807%2147483647)/2147483647;
+const noiseTex=(base,cols,n,sz,rep)=>ctex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=cols[Math.floor(rr()*cols.length)];g.globalAlpha=.25+rr()*.5;const s=sz*(.4+rr());g.beginPath();g.arc(rr()*w,rr()*h,s,0,7);g.fill()}g.globalAlpha=1},rep);
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,...o});
+const M={grass:std(0xffffff,{map:noiseTex('#4d7f35',['#5f9640','#3e6b2a','#6fa64c'],2500,3,[10,10]),roughness:1}),
+  floor:std(0xffffff,{map:noiseTex('#cfc8b6',['#bdb5a1','#ddd6c4','#a99f8a'],3000,2,[6,8]),roughness:.95}),
+  path:std(0xffffff,{map:noiseTex('#e3ddd0',['#d2cbbd','#efe9dc'],1500,3,[1,8]),roughness:.8}),
+  soil:std(0xffffff,{map:noiseTex('#4a3423',['#5d4330','#3a281b','#6b4f38'],3500,2,[2,2]),roughness:1}),
+  wood:std(0xffffff,{map:ctex(256,64,(g,w,h)=>{g.fillStyle='#a07850';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){g.strokeStyle=rr()<.5?'#8a6440':'#b98e62';g.globalAlpha=.6;g.lineWidth=1+rr()*2;g.beginPath();const y=rr()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rr()*8-4,w*.6,y+rr()*8-4,w,y);g.stroke()}g.globalAlpha=1;g.fillStyle='#6b4a2c';g.fillRect(0,h/2-1,w,2)}),roughness:.85}),
+  alu:std(0xdfe5ea,{metalness:.85,roughness:.3}),dark:std(0x2b3036,{roughness:.6}),black:std(0x15171a,{roughness:.6}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xe8f6ff,transparent:true,opacity:.1,roughness:.05,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),
+  white:new THREE.MeshPhysicalMaterial({color:0xf2f5ef,roughness:.4,clearcoat:.5}),lime:std(0xc4ef4f,{roughness:.45}),
+  stake:std(0xd9c49a,{roughness:.8}),pipe:std(0x1b1d1f,{roughness:.5}),water:new THREE.MeshPhysicalMaterial({color:0x3a9be0,transparent:true,opacity:.7,roughness:.1,clearcoat:1})};
+const mk=(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;return o};
+const box=(w,h,d,m,...p)=>mk(new THREE.BoxGeometry(w,h,d),m,...p),cyl=(a,b,h,s,m,...p)=>mk(new THREE.CylinderGeometry(a,b,h,s),m,...p);
+
+/* земля и пол */
+const g0=mk(new THREE.PlaneGeometry(80,80),M.grass,0,-.02,0,-PI/2);g0.castShadow=false;scene.add(g0);
+const fl=mk(new THREE.PlaneGeometry(13.6,17.6),M.floor,0,0,0,-PI/2);fl.castShadow=false;scene.add(fl);
+const pth=mk(new THREE.PlaneGeometry(2.25,17.5),M.path,0,.01,0,-PI/2);pth.castShadow=false;scene.add(pth);
+for(let z=-7.6;z<8.6;z+=.6)scene.add(mk(new THREE.PlaneGeometry(.06,.3),std(0xbfb6a3),0,.015,z,-PI/2));
+/* каркас теплицы */
+const GW=6.9,GD=9.0,WH=2.6,RH=4.3;const frm=new THREE.Group();scene.add(frm);
+const beam=(a,b,t=.07)=>{const A=new V(...a),B=new V(...b),L=A.distanceTo(B);const m=box(t,L,t,M.alu);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new V(0,1,0),B.clone().sub(A).normalize());m.castShadow=true;frm.add(m)};
+for(let i=0;i<=8;i++){const z=-GD+i*(2*GD/8);beam([-GW,0,z],[-GW,WH,z]);beam([GW,0,z],[GW,WH,z]);beam([-GW,WH,z],[0,RH,z]);beam([GW,WH,z],[0,RH,z])}
+[[-GW,WH],[GW,WH],[0,RH],[-GW,.05],[GW,.05],[-GW,1.3],[GW,1.3]].forEach(([x,y])=>beam([x,y,-GD],[x,y,GD],.06));
+[-GW,-GW/2,GW/2,GW].forEach(x=>{beam([x,0,-GD],[x,x===-GW||x===GW?WH:WH+(RH-WH)*(1-Math.abs(x)/GW),-GD])});beam([-GW,WH,-GD],[GW,WH,-GD]);beam([-GW,1.3,-GD],[GW,1.3,-GD]);
+const pane=(w,h,x,y,z,rx,ry,rz)=>{const p=mk(new THREE.PlaneGeometry(w,h),M.glass,x,y,z,rx,ry,rz);p.castShadow=false;p.receiveShadow=false;p.renderOrder=5;scene.add(p);return p};
+pane(2*GD,WH,-GW,WH/2,0,0,PI/2,0);pane(2*GD,WH,GW,WH/2,0,0,-PI/2,0);pane(2*GW,WH,0,WH/2,-GD,0,0,0);
+const rl=Math.hypot(GW,RH-WH),ra=Math.atan2(RH-WH,GW);{const p=pane(2*GD,rl,-GW/2,(WH+RH)/2,0);p.rotation.set(0,PI/2,0);p.rotateX(-(PI/2-ra));const q=pane(2*GD,rl,GW/2,(WH+RH)/2,0);q.rotation.set(0,-PI/2,0);q.rotateX(-(PI/2-ra))}
+/* фронтон спереди: дверь */
+beam([-.7,0,GD],[-.7,2.2,GD]);beam([.7,0,GD],[.7,2.2,GD]);beam([-.7,2.2,GD],[.7,2.2,GD]);[-GW,GW].forEach(x=>beam([x,0,GD],[x,WH,GD]));beam([-GW,WH,GD],[-.7,WH,GD]);beam([.7,WH,GD],[GW,WH,GD]);beam([-GW,.05,GD],[-.7,.05,GD]);beam([.7,.05,GD],[GW,.05,GD]);
+/* лампы досветки */
+const lamps=[],lampGl=[];[-6,-2,2,6].forEach(z=>[-3.4,3.4].forEach(x=>{const g=new THREE.Group();g.position.set(x,3.25,z);g.add(box(1.3,.08,.22,M.dark),box(1.2,.03,.16,std(0x222222,{emissive:0xffc884,emissiveIntensity:0}),0,-.05,0));beam([x,3.29,z],[x*(1-.12),RH-(RH-WH)*Math.abs(x)/GW*(1-.12)+.2,z],.015);scene.add(g);lamps.push(g.children[1].material);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffc884,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.set(2.6,1.3,1);sp.position.set(x,3.15,z);scene.add(sp);lampGl.push(sp)}));
+const nightLights=[-5,0,5].map(z=>{const l=new THREE.PointLight(0xffc884,0,14,1.6);l.position.set(0,3,z);scene.add(l);return l});
+
+/* грядки и растения */
+const beds={};const bedHit=[];
+const foliageG=new THREE.IcosahedronGeometry(1,1),fruitG=new THREE.SphereGeometry(1,10,8),stakeG=new THREE.CylinderGeometry(.025,.025,1.5,6);
+const plants=[];
+S.zones.forEach(z=>{const [x0,z0]=W(BX[z.s],BY(z.r));const w=BW/40,d=BH/40,cx=x0+w/2,cz=z0+d/2;const g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);
+  const hgt=.42;[[0,-d/2+.06,w,.12],[0,d/2-.06,w,.12]].forEach(([x,zz,ww,dd])=>{g.add(box(ww,hgt,dd,M.wood,x,hgt/2,zz))});[[-w/2+.06,0],[w/2-.06,0]].forEach(([x])=>g.add(box(.12,hgt,d-.24,M.wood,x,hgt/2,0)));
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(box(.16,hgt+.06,.16,std(0x7d5a38,{roughness:.9}),a*(w/2-.06),(hgt+.06)/2,b*(d/2-.06))));
+  const sm=M.soil.clone();const soil=mk(new THREE.PlaneGeometry(w-.24,d-.24),sm,0,hgt-.04,0,-PI/2);g.add(soil);bedHit.push(soil);soil.userData.id=z.id;
+  for(let j=0;j<3;j++){const zz=-d/2+d/6+j*d/3+.22;g.add(cyl(.025,.025,w-.3,8,M.pipe,0,hgt-.02,zz,0,0,PI/2))}
+  /* рамка выбора и метка */
+  const sel=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w+.3,d+.3)),new THREE.LineDashedMaterial({color:0xc4ef4f,dashSize:.25,gapSize:.15,transparent:true}));sel.rotation.x=-PI/2;sel.position.y=.04;sel.computeLineDistances();g.add(sel);
+  const lc=document.createElement('canvas');lc.width=256;lc.height=128;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,depthTest:false,transparent:true}));lab.renderOrder=20;
+  lab.scale.set(1.6,.8,1);lab.position.set(z.s?w/2-.8:-w/2+.8,2.3,-d/2+.3);g.add(lab);
+  const alert=new THREE.Group();alert.add(mk(new THREE.OctahedronGeometry(.28,0),std(0xff5b3a,{emissive:0xff5b3a,emissiveIntensity:.6,roughness:.3}),0,0,0));alert.children[0].scale.y=1.5;alert.position.set(0,2.6,0);g.add(alert);
+  const wet=mk(new THREE.PlaneGeometry(w-.24,d-.24),new THREE.MeshBasicMaterial({color:0x5fb8ff,transparent:true,opacity:0,depthWrite:false}),0,hgt-.03,0,-PI/2);wet.castShadow=false;g.add(wet);
+  beds[z.id]={g,soil,sm,sel,lab,lc,lt,alert,wet,w,d,lastKey:''};
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){const px=-w/2+w/8+i*w/4+(rr()-.5)*.15,pz=-d/2+d/6+j*d/3+(rr()-.5)*.12;plants.push({zone:z.id,x:cx+px,z:cz+pz,h:.85+rr()*.35,ph:rr()*6,s:.9+rr()*.25})}});
+const NF=6,NFr=6;const fol=new THREE.InstancedMesh(foliageG,std(0xffffff,{roughness:.75,flatShading:true}),plants.length*NF);const fru=new THREE.InstancedMesh(fruitG,std(0xffffff,{roughness:.35}),plants.length*NFr);const stk=new THREE.InstancedMesh(stakeG,M.stake,plants.length);
+[fol,fru,stk].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});
+const dm=new THREE.Object3D(),col=new THREE.Color();
+plants.forEach((p,i)=>{dm.position.set(p.x+.12,.42+.75,p.z-.08);dm.rotation.set(0,0,0);dm.scale.setScalar(1);dm.updateMatrix();stk.setMatrixAt(i,dm.matrix);
+  p.cl=[];for(let k=0;k<NF;k++){const a=k*2.4+p.ph,rad=k===0?0:.12+rr()*.16,hh=k===0?1.25:.45+rr()*.75;p.cl.push([Math.cos(a)*rad,hh,Math.sin(a)*rad,k===0?.2:.2+rr()*.1])}
+  p.fr=[];for(let k=0;k<NFr;k++){const a=rr()*PI*2,hh=.55+rr()*.6;p.fr.push([Math.cos(a)*.3,hh,Math.sin(a)*.3,.07+rr()*.03])}});
+function layoutPlants(t){plants.forEach((p,i)=>{const sw=Math.sin(t*1.2+p.ph)*.03;for(let k=0;k<NF;k++){const c=p.cl[k],y=.42+c[1]*p.h,r=c[3]*p.s;dm.position.set(p.x+c[0]+sw*(c[1]),y,p.z+c[2]+Math.cos(t+p.ph)*.015*c[1]);dm.rotation.set(p.ph+k,p.ph*2+k,0);dm.scale.set(r,r*.85,r);dm.updateMatrix();fol.setMatrixAt(i*NF+k,dm.matrix)}
+  p.fr.forEach((f,k)=>{dm.position.set(p.x+f[0]+sw,.42+f[1],p.z+f[2]);dm.rotation.set(0,0,0);dm.scale.setScalar(f[3]);dm.updateMatrix();fru.setMatrixAt(i*NFr+k,dm.matrix)})});fol.instanceMatrix.needsUpdate=true;fru.instanceMatrix.needsUpdate=true}
+const LEAF={ok:['#3f8f2e','#5aa83a','#2f7a24'],warn:['#9aa83a','#c3a03a','#7f9a2f'],bad:['#9a6a2a','#7a5a22','#a8582c']},FRUIT={ok:'#e2432a',warn:'#e86a2a',bad:'#5a3a1f'};
+function paintPlants(){plants.forEach((p,i)=>{const l=lvl(Z(p.zone));const pal=LEAF[l];for(let k=0;k<NF;k++){col.set(pal[(i+k)%3]);fol.setColorAt(i*NF+k,col)}for(let k=0;k<NFr;k++){col.set(k%3===0&&l==='ok'?'#f08a2a':FRUIT[l]);fru.setColorAt(i*NFr+k,col)}});fol.instanceColor.needsUpdate=true;fru.instanceColor.needsUpdate=true}
+
+/* база */
+{const [bx,bz]=W(AX,BASE);const g=new THREE.Group();g.position.set(0,0,bz-.55);scene.add(g);
+  LANE.forEach(l=>{const x=l/40;g.add(box(.9,.04,1.2,std(0x2f6b45,{roughness:.6}),x,.02,.3),box(.7,.6,.14,M.white,x,.3,-.35),box(.5,.12,.02,std(0x111111,{emissive:0xc4ef4f,emissiveIntensity:.8}),x,.42,-.27),box(.3,.03,.12,std(0xd17a45,{metalness:1,roughness:.3}),x,.05,.1))});
+  g.add(cyl(.35,.35,1.1,24,M.water,-1.6,.55,-.2),cyl(.37,.37,.06,24,M.dark,-1.6,1.12,-.2),cyl(.37,.37,.06,24,M.dark,-1.6,.03,-.2));
+  const sc=document.createElement('canvas');sc.width=256;sc.height=96;const sg=sc.getContext('2d');sg.fillStyle='#0b2a1f';sg.beginPath();sg.roundRect(0,0,256,96,24);sg.fill();sg.fillStyle='#c4ef4f';sg.font='800 46px Onest,Arial';sg.textAlign='center';sg.fillText('БАЗА',128,64);
+  const st=new THREE.CanvasTexture(sc);st.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:st,transparent:true}));sp.scale.set(1.2,.45,1);sp.position.set(1.7,1.1,-.2);g.add(sp)}
+
+/* роботы */
+const bots=S.robots.map(r=>{const g=new THREE.Group();scene.add(g);const body=new THREE.Group();g.add(body);
+  body.add(mk(new RoundedBoxGeometry(.62,.3,.9,3,.08),M.white,0,.33,0));body.add(box(.64,.05,.92,M.lime,0,.22,0),box(.5,.04,.6,std(0x0e2219,{roughness:.1,metalness:.3}),0,.5,-.05));
+  const wh=[];[[-.33,-.3],[.33,-.3],[-.33,.3],[.33,.3]].forEach(([x,z])=>{const w=cyl(.15,.15,.12,20,M.black,x,.15,z,0,0,PI/2);body.add(w);wh.push(w)});
+  body.add(cyl(.025,.025,.6,10,M.alu,0,.8,.28));const head=new THREE.Group();head.position.set(0,1.1,.28);body.add(head);
+  head.add(box(.16,.12,.16,std(0x16352a),0,0,0),cyl(.05,.05,.05,16,std(0x050505,{roughness:0,metalness:.4}),0,0,.1,PI/2,0,0));
+  const lid=new THREE.Group();lid.position.set(0,.16,0);lid.add(cyl(.08,.08,.08,20,M.dark),box(.02,.03,.03,std(0x111,{emissive:0xff3020,emissiveIntensity:2}),.08,0,0));head.add(lid);
+  const eyes=std(0x111,{emissive:0x7fd49a,emissiveIntensity:1.5});body.add(box(.08,.04,.02,eyes,-.12,.38,.46),box(.08,.04,.02,eyes,.12,.38,.46));
+  const cone=mk(new THREE.ConeGeometry(.9,1.4,24,1,true),new THREE.MeshBasicMaterial({color:0xc4ef4f,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),0,0,0);cone.castShadow=false;head.add(cone);
+  const ring=mk(new THREE.RingGeometry(.6,.68,48),new THREE.MeshBasicMaterial({color:0xc4ef4f,transparent:true,opacity:0,depthWrite:false}),0,.03,0,-PI/2);ring.castShadow=false;g.add(ring);
+  const bc=document.createElement('canvas');bc.width=192;bc.height=64;const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:bt,depthTest:false,transparent:true}));tag.renderOrder=21;tag.scale.set(1.35,.45,1);tag.position.y=1.75;g.add(tag);
+  const drops=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,6,4),M.water,40);drops.castShadow=false;g.add(drops);
+  const trail=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:r.id?0x6fc3ff:0xc4ef4f,transparent:true,opacity:.75}));scene.add(trail);
+  return{g,body,wh,head,lid,cone,ring,bc,bt,tag,drops,trail,yaw:PI,lastY:r.y,lastB:-1,side:1}});
+
+/* камера и управление */
+const controls=new OrbitControls(camera,cv);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.enableZoom=false;controls.maxPolarAngle=1.25;controls.minPolarAngle=.25;controls.target.set(0,.4,.3);
+if(coarse)controls.enabled=false;
+const home=()=>{const a=wrap.clientWidth/Math.max(1,wrap.clientHeight);camera.position.set(a<.9?9:11,a<.9?27:22,a<.9?25:22);controls.target.set(0,0,.6)};
+const zoom=f=>{const d=camera.position.clone().sub(controls.target);d.setLength(Math.min(42,Math.max(9,d.length()*f)));camera.position.copy(controls.target).add(d)};
+const orbitBy=a=>{const d=camera.position.clone().sub(controls.target);d.applyAxisAngle(new V(0,1,0),a);camera.position.copy(controls.target).add(d)};
+document.getElementById('v3in').onclick=()=>zoom(.85);document.getElementById('v3out').onclick=()=>zoom(1.18);document.getElementById('v3l').onclick=()=>orbitBy(.35);document.getElementById('v3r').onclick=()=>orbitBy(-.35);document.getElementById('v3h').onclick=home;
+/* клик по грядке */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObjects(bedHit)[0];if(hit){S.sel=hit.object.userData.id;S.zh='';SIM.render()}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);cv.style.cursor=ray.intersectObjects(bedHit).length?'pointer':'grab'});
+
+/* метки */
+function drawLabel(b,z,txt,l){const g=b.lc.getContext('2d');g.clearRect(0,0,256,128);const c=LV[l].c;const pw=txt?236:120,x0=(256-pw)/2;g.fillStyle='#ffffffee';g.beginPath();g.roundRect(x0,24,pw,72,22);g.fill();g.fillStyle=c;g.beginPath();g.arc(x0+32,60,12,0,7);g.fill();
+  g.fillStyle='#17251b';g.font='800 40px Onest,Arial';g.fillText(z.id,x0+52,74);if(txt){g.font='700 30px Onest,Arial';g.fillStyle='#425a4a';g.fillText(txt,x0+110,72)}b.lt.needsUpdate=true;b.lab.scale.set(3.2,1.6,1)}
+function drawTag(b,r){const g=b.bc.getContext('2d');g.clearRect(0,0,192,64);g.fillStyle='#0b2a1fe6';g.beginPath();g.roundRect(2,6,188,52,20);g.fill();g.fillStyle=r.id?'#6fc3ff':'#c4ef4f';g.font='800 30px Onest,Arial';g.fillText('R'+(r.id+1),16,43);
+  g.fillStyle='#ffffff33';g.fillRect(74,24,96,16);g.fillStyle=r.b<28?'#ff5b3a':r.b<45?'#f0a030':'#5bbf3a';g.fillRect(74,24,96*r.b/100,16);b.bt.needsUpdate=true}
+
+/* размер, видимость */
+let Wd=1,Hd=1,started=false;function resize(){Wd=wrap.clientWidth;Hd=wrap.clientHeight;renderer.setSize(Wd,Hd,false);camera.aspect=Wd/Hd;camera.updateProjectionMatrix();if(!started){home();started=true}}
+new ResizeObserver(resize).observe(wrap);resize();
+const sky=[new THREE.Color('#dcecf2'),new THREE.Color('#0b1733')];
+let last=performance.now(),t=0,lastLevels='',envNf=-1;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(S.view!=='3d'||document.hidden)return;t+=dt;
+  const nf=night(S.t)/.62;hemi.intensity=.7-.6*nf;lampGl.forEach(s=>s.material.opacity=nf*.8);sun.intensity=2.2*(1-nf*.9);hemi.color.setRGB(.92-.5*nf,.96-.5*nf,1);lamps.forEach(m=>m.emissiveIntensity=nf*3);nightLights.forEach(l=>l.intensity=nf*9);
+  renderer.setClearColor(sky[0].clone().lerp(sky[1],nf),1);if(Math.abs(nf-envNf)>.02){envNf=nf;scene.traverse(o=>{if(o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=1-nf*.88});renderer.toneMappingExposure=.95-nf*.3}
+  const lv=S.zones.map(z=>lvl(z)).join();if(lv!==lastLevels){lastLevels=lv;paintPlants()}
+  layoutPlants(t);
+  S.zones.forEach(z=>{const b=beds[z.id],l=lvl(z);let tint=null,txt='';
+    if(S.mode==='t'){const v=z.k.aT;tint=v<24?mix('#6fb7e8','#f6d36b',(v-17)/7):mix('#f6d36b','#e8573a',(v-24)/6);txt=fmt(v)+'°'}
+    else if(S.mode==='m'){const v=z.k.m;tint=mix('#f0dca8','#2f7fcf',(v-15)/55);txt=Math.round(v)+' %'}
+    else if(S.mode==='i'){const v=soilIndex(z.k);tint=v>=75?'#8fcf55':v>=50?'#f5b04a':'#f2735a';txt=String(v)}
+    b.sm.color.set(tint||'#ffffff');b.sm.emissive=b.sm.emissive||new THREE.Color();b.sm.emissive.set(tint||'#000000');b.sm.emissiveIntensity=tint?.25:0;
+    const key=l+'|'+txt;if(key!==b.lastKey){b.lastKey=key;drawLabel(b,z,txt,l)}
+    b.sel.visible=S.sel===z.id;b.sel.material.dashOffset=-t*.6;
+    b.alert.visible=l==='bad';b.alert.position.y=2.6+Math.sin(t*3)*.12;b.alert.rotation.y=t*1.5;
+    const w=S.robots.some(r=>r.st==='water'&&r.wz===z.id);b.wet.material.opacity+=((w?.35:0)-b.wet.material.opacity)*.05});
+  S.robots.forEach((r,i)=>{const b=bots[i];const [x,z]=W(r.x,r.y);b.g.position.set(x,0,z);const dy=r.y-b.lastY;b.lastY=r.y;
+    let want=b.yaw;if(Math.abs(dy)>.01)want=dy>0?0:PI;b.yaw+=(want-b.yaw)*Math.min(1,dt*5);b.body.rotation.y=b.yaw;
+    if(r.st==='move')b.wh.forEach(w=>w.rotation.x+=dy*.6);
+    b.lid.rotation.y+=dt*8;const scan=r.st==='scan';const side=r.id===0?-1:1;
+    b.head.rotation.y=scan?(side*PI/2-b.yaw)+Math.sin(t*1.5)*.5:0;
+    b.cone.material.opacity+=((scan?.22:0)-b.cone.material.opacity)*.1;b.cone.position.set(0,-.55,.75);b.cone.rotation.x=-PI/2+.7;
+    b.ring.material.opacity=scan?.6*(1-((t*.8)%1)):0;b.ring.scale.setScalar(scan?1+((t*.8)%1)*1.4:1);
+    if(Math.round(r.b)!==b.lastB){b.lastB=Math.round(r.b);drawTag(b,r)}
+    const wat=r.st==='water';b.drops.visible=wat;if(wat){for(let k=0;k<40;k++){const ph=((t*1.6+k/40)%1),dir=side;dm.position.set(dir*(.3+ph*1.6),.6+ph*1.2-ph*ph*2.2,(k%5-2)*.12);dm.scale.setScalar(1-ph*.5);dm.rotation.set(0,0,0);dm.updateMatrix();b.drops.setMatrixAt(k,dm.matrix)}b.drops.instanceMatrix.needsUpdate=true}
+    const pts=r.trail.map(p=>{const [a,c]=W(p[0],p[1]);return new V(a,.03,c)});pts.push(new V(x,.03,z));if(pts.length>1)b.trail.geometry.setFromPoints(pts)});
+  controls.update();renderer.render(scene,camera)}
+requestAnimationFrame(frame);
+window.__sim3d=true;SIM.setView&&SIM.ready&&SIM.ready();
+})();
+
+}catch(e){console.error('3d',e)}
+</script>
+
+
+</body>
+</html>
