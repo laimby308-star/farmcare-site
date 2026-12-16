@@ -913,6 +913,7 @@ STEP('Передний модуль: фары и сонар','Две LED-фар�
   const us=new THREE.Group();us.position.set(.39,-.02,0);us.add(B(.02,.11,.3,std(0x1e4f9a),0,0,0));[-.08,.08].forEach(z=>{us.add(C(.045,.045,.06,24,MAT.steel,.03,0,z,0,0,PI/2),C(.04,.04,.005,24,MAT.black,.062,0,z,0,0,PI/2))});g.add(us);
   for(let i=0;i<8;i++)g.add(B(.03,.012,.06,led(0xc4ef4f,1.4,'chase'),.2,.285,-.42+i*.12));
   g.add(B(.03,.02,2.0,MAT.lime,.36,.22,0));
+  {const d=mk(geo('decalT',()=>new THREE.PlaneGeometry(1.3,.255)),decalM,-.08,.283,-.15,-PI/2,0,PI/2);d.castShadow=false;g.add(d)}
   g.add(RB(.16,.16,2.0,.06,MAT.rubber,.44,-.45,0));[-.8,.8].forEach(z=>g.add(B(.12,.12,.06,MAT.aluDark,.33,-.4,z)));
   PIECE(g,[1,.3,0],2);anchors.lights=g}
 
@@ -925,6 +926,7 @@ const screenT=ctex(512,256,()=>{});const screenM=std(0x000000,{emissive:0xffffff
   [-.2,.2].forEach(z=>g.add(B(.04,.03,.16,MAT.copper,-.26,-.22,z)));
   g.add(C(.04,.04,.03,20,MAT.black,-.255,.2,.55,0,0,PI/2),B(.02,.06,.02,MAT.steel,-.28,.22,.55));
   g.add(RB(.16,.16,2.0,.06,MAT.rubber,-.32,-.45,0));
+  {const d=mk(geo('decalT',()=>new THREE.PlaneGeometry(1.3,.255)),decalM,.02,.283,0,-PI/2,0,PI/2);d.castShadow=false;g.add(d)}
   PIECE(g,[-1,.3,0],2);anchors.screen=g}
 
 /* 15. Крышка */
