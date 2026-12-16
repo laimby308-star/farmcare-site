@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M20 3C9 3 4 9 4 15c0 2 .6 3.6 1.4 4.8C7 12 12 9 16 8c-4 2-8 6-9.6 12.4C8 21.4 9.8 22 12 22c6 0 9-6 8-19z%22 fill=%22%23c4ef4f%22/%3E%3C/svg%3E">
+</head>
+<body>
+<title>FarmCare и AgroCare</title>
+<meta name="claude:search" content="Сайт проекта FarmCare: робот для теплиц и приложение AgroCare. Детальный трёхмерный робот собирается при прокрутке из 22 узлов, живой сканер листьев находит болезни, бегущие строки, живая схема робот → сервер → приложение с потоком JSON, лаборатория с калькулятором индекса почвы, сканером листа, климатом за сутки и тепловой картой теплицы, болезни томатов, экраны приложения и кнопка запуска симуляции. Похоже на сайт агротех-стартапа.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a confident agritech product launch site
+   IDEA the robot itself, built in front of you: bolts and chips become modules, modules become the machine
+   PICTURE a scroll-driven 3D robot that assembles stage by stage, with live part labels; first screen = the parts floating apart
+   COLOUR night-greenhouse forest #0b2a1f, leaf lime #c4ef4f, tomato #ff5b3a, soil, pale green paper for lab sections
+   TYPE Unbounded 800 display + Onest text
+   LAYOUT laptop: copy left, robot right on one sticky stage; then full-width bands and a 2x2 lab; phone: robot behind copy, panels stacked */
+:root{color-scheme:light dark;--paper:light-dark(#eef4e8,#0c1712);--card:light-dark(#fff,#13231b);--ink:light-dark(#0f1f17,#e7f0e9);--mute:light-dark(#536659,#9db3a3);--line:light-dark(#d6e2cf,#24392c);--night:#0b2a1f;--night2:#103a2b;--leaf:#c4ef4f;--leafd:#8fbd2b;--tomato:#ff5b3a;--sky:#8fd3ff;--ok:#4ea32c;--warn:#f0a030;--bad:#e5452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3,.disp{font-family:Unbounded,Onest,sans-serif;letter-spacing:-.025em;margin:0}
+h2{font-size:clamp(28px,3.6vw,48px);line-height:1.05;font-weight:800}
+h3{font-size:18px;line-height:1.25;font-weight:500}
+p{margin:0}
+.band{padding-block:clamp(64px,9vw,128px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.sub{color:var(--mute);font-size:clamp(17px,1.4vw,19px);max-width:36em}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 64px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+.btn{display:inline-flex;align-items:center;gap:10px;justify-content:center;min-height:54px;padding:12px 26px;border-radius:999px;font:700 16px Onest,sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s;white-space:nowrap}
+.btn:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+.lime{background:var(--leaf);color:var(--night);box-shadow:0 10px 30px #c4ef4f40}
+.lime:hover{box-shadow:0 14px 40px #c4ef4f70}
+.ghost{background:#ffffff10;color:#eaf5e6;border:1.5px solid #ffffff40;backdrop-filter:blur(6px)}
+.arrow{display:inline-block;transition:transform .2s}.btn:hover .arrow{transform:translateX(4px)}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;background:#ffffff14;color:#cfe2d3;border:1px solid #ffffff22}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 4px #c4ef4f33;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* навигация */
+.nav{position:fixed;top:0;left:0;right:0;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 14px) max(5vw,16px) 14px;display:flex;align-items:center;gap:14px 28px;transition:background .3s,box-shadow .3s}
+.nav.solid{background:#0b2a1fe0;backdrop-filter:blur(14px);box-shadow:0 1px 0 #ffffff14}
+.logo{display:flex;align-items:center;gap:10px;font:800 19px Unbounded,sans-serif;text-decoration:none;color:#fff}
+.nav nav{display:flex;gap:4px 22px;margin-left:auto;font-size:15px}
+.nav nav a{color:#c9dccd;text-decoration:none;padding:6px 0}
+.nav nav a:hover{color:var(--leaf)}
+.nav .btn{min-height:42px;padding:8px 18px;font-size:14px}
+
+/* сцена со сборкой */
+#stage{position:relative;background:radial-gradient(75% 65% at 55% 45%,#17543c 0%,#0d3324 45%,#071c14 100%);color:#eaf5e6}
+#stage::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(70% 60% at 55% 50%,#000 20%,transparent 80%);mask-image:radial-gradient(70% 60% at 55% 50%,#000 20%,transparent 80%);pointer-events:none}
+.sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;z-index:1}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.sticky.orbiting #gl{pointer-events:auto;cursor:grab}.sticky.orbiting #gl:active{cursor:grabbing}
+@media(pointer:coarse){.sticky.orbiting #gl{pointer-events:none}.sticky.orbiting.interact #gl{pointer-events:auto}}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .3s;overflow:visible}
+#lead line{stroke:#c4ef4f;stroke-width:1.2;stroke-dasharray:4 5}#lead circle{fill:none;stroke:#c4ef4f;stroke-width:2;r:9px}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;color:#bcd2c2;font-size:15px;text-align:center;padding:24px}
+.cap{position:absolute;left:max(5vw,16px);bottom:clamp(28px,8vh,80px);width:min(400px,40vw);z-index:3;opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s;pointer-events:none}
+.cap.show{opacity:1;transform:none}
+.cap.pop h3,.cap.pop p{animation:capin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes capin{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
+.capn{display:flex;align-items:baseline;gap:6px;font-family:Unbounded,sans-serif;margin-bottom:10px}
+.capn b{font-size:clamp(44px,5vw,72px);font-weight:800;line-height:.85;color:var(--leaf);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.capn span{font-size:16px;color:#8fae98}.capn i{font-style:normal}
+.cap h3{font:700 clamp(20px,1.8vw,26px)/1.15 Unbounded,sans-serif;letter-spacing:-.02em;color:#fff;margin-bottom:8px}
+.cap p{color:#c3d6c8;font-size:15.5px;line-height:1.55;text-wrap:pretty}
+.capbar{margin-top:16px;height:3px;border-radius:3px;background:#ffffff1f;overflow:hidden}.capbar i{display:block;height:100%;background:var(--leaf);transform-origin:left;transform:scaleX(0)}
+.hero{min-height:100vh;min-height:100svh;display:grid;place-items:center;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 96px) max(5vw,16px) 64px}
+.hero .in{max-width:980px;display:flex;flex-direction:column;align-items:center}
+.mega{font:800 clamp(64px,15.5vw,236px)/.86 Unbounded,sans-serif;letter-spacing:-.065em;margin:26px 0 26px;color:#f4fbef;text-shadow:0 10px 60px #071c14cc;white-space:nowrap}
+.mega .ch{display:inline-block;will-change:transform}.mega .ch.c{color:var(--leaf)}
+.hero .lead{font-size:clamp(17px,1.5vw,21px);color:#cfe2d3;max-width:34em;margin-bottom:32px;text-shadow:0 2px 20px #071c14}
+.hero .lead b{color:#fff}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.scrollhint{margin-top:40px;display:flex;align-items:center;gap:12px;font-size:14px;color:#9fbea8}
+.scrollhint i{width:22px;height:36px;border:2px solid #9fbea8;border-radius:12px;position:relative;flex:none}
+.scrollhint i::after{content:'';position:absolute;left:50%;top:7px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:var(--leaf);animation:wheel 1.6s infinite}
+@keyframes wheel{to{transform:translateY(10px);opacity:0}}
+.fin{position:absolute;left:max(5vw,16px);top:50%;transform:translateY(-40%);width:min(420px,40vw);z-index:4;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
+.fin.show{opacity:1;transform:translateY(-50%);pointer-events:auto}
+.fin h2{font-size:clamp(30px,3.4vw,50px);color:#fff;margin:16px 0 14px;line-height:1.02}
+.fin p{color:#c3d6c8;margin-bottom:24px}
+.fin .ctas{justify-content:flex-start}
+#spin{display:none}@media(pointer:coarse){#spin{display:inline-flex}}
+#hots{position:absolute;inset:0;pointer-events:none;z-index:3}
+.hot{position:absolute;left:0;top:0;margin:-14px 0 0 -14px;height:28px;padding:0;border:0;background:none;display:flex;align-items:center;gap:8px;cursor:pointer;pointer-events:none;opacity:0;transition:opacity .4s}
+.sticky.done .hot{pointer-events:auto;opacity:1}.sticky.done .hot.hide{opacity:0;pointer-events:none}
+.hot i{width:28px;height:28px;border-radius:50%;background:#0b2a1fcc;border:2px solid var(--leaf);position:relative;flex:none}
+.hot i::before{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--leaf)}
+.hot i::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--leaf);animation:ping 2.2s infinite}
+@keyframes ping{to{transform:scale(2.1);opacity:0}}
+.hot span{font:700 12px Onest,sans-serif;color:#eaf5e6;background:#0b2a1fd9;border:1px solid #c4ef4f55;border-radius:999px;padding:4px 10px;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:.25s}
+.hot:hover span,.hot:focus-visible span,.hot.on span{opacity:1;transform:none}
+.hcard{position:absolute;left:0;top:0;z-index:5;width:280px;background:#0b2a1ff0;border:1px solid #c4ef4f66;border-radius:18px;padding:14px 16px;color:#dfeee2;font-size:14px;backdrop-filter:blur(10px);box-shadow:0 20px 50px #0008}
+.hcard b{display:block;font:700 15px Unbounded,sans-serif;color:var(--leaf);margin-bottom:6px}
+.zoom{position:absolute;right:max(5vw,16px);bottom:clamp(28px,8vh,80px);display:flex;flex-direction:column;gap:8px;z-index:4;opacity:0;pointer-events:none;transition:opacity .5s}
+.sticky.done .zoom{opacity:1;pointer-events:auto}
+.zoom button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff33;background:#0b2a1fb0;color:#fff;font:500 22px Onest,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+.zoom button:hover{border-color:var(--leaf);color:var(--leaf)}
+.rhint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:13px;color:#9fbea8;background:#0b2a1fb0;border-radius:999px;padding:6px 14px;opacity:0;transition:opacity .6s;z-index:3;pointer-events:none;white-space:nowrap}
+.sticky.done .rhint{opacity:1}.rhint.gone{opacity:0!important}
+.flow{position:relative;z-index:2;pointer-events:none;margin-top:-100vh;margin-top:-100svh}.flow a,.flow button{pointer-events:auto}
+@media(max-width:760px){
+  .cap{left:16px;right:16px;width:auto;bottom:16px;background:#071c14d0;border:1px solid #ffffff1a;border-radius:20px;padding:14px 16px;backdrop-filter:blur(8px)}
+  .capn{margin-bottom:4px}.capn b{font-size:34px}.cap h3{font-size:17px;margin-bottom:4px}.cap p{font-size:14px;line-height:1.45}.capbar{margin-top:10px}
+  .fin{left:16px;right:16px;width:auto;top:auto;bottom:16px;transform:translateY(20px);background:#071c14d9;border:1px solid #ffffff1a;border-radius:22px;padding:18px;backdrop-filter:blur(8px)}
+  .fin.show{transform:none}.fin h2{font-size:26px;margin:10px 0 8px}.fin h2 br{display:none}.fin p{font-size:14px;margin-bottom:14px}
+  .zoom{top:84px;bottom:auto;right:16px}.zoom button{width:40px;height:40px}
+  .rhint{display:none}.hcard{left:16px!important;right:16px;width:auto;top:84px!important;transform:none!important}
+  .hero{padding-bottom:90px}.scrollhint{display:none}
+}
+
+/* живой сканер */
+.scanner{background:#071c14;color:#e6f2e8;position:relative;overflow:hidden}
+.scanner .sub{color:#b5ccbb}
+.scanui{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.leafbox{position:relative;border-radius:30px;overflow:hidden;min-height:560px;background:radial-gradient(80% 70% at 40% 35%,#1f5a35 0%,#0d2c1d 55%,#06150e 100%);border:1px solid #ffffff14;touch-action:pan-y;cursor:crosshair}
+.leafbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+.bokeh{position:absolute;inset:0;z-index:0;pointer-events:none}
+.bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle,#e8ffb0 0%,#c4ef4f66 30%,transparent 70%);filter:blur(6px);opacity:.25;animation:bok 14s ease-in-out infinite alternate}
+.bokeh i:nth-child(1){width:140px;height:140px;left:6%;top:10%}.bokeh i:nth-child(2){width:90px;height:90px;left:78%;top:14%;animation-delay:-3s}.bokeh i:nth-child(3){width:200px;height:200px;left:66%;top:62%;opacity:.14;animation-delay:-6s}
+.bokeh i:nth-child(4){width:70px;height:70px;left:22%;top:74%;animation-delay:-2s}.bokeh i:nth-child(5){width:120px;height:120px;left:44%;top:4%;opacity:.12;animation-delay:-8s}.bokeh i:nth-child(6){width:60px;height:60px;left:88%;top:44%;animation-delay:-5s}
+@keyframes bok{to{transform:translate(30px,-24px) scale(1.15)}}
+.scanline{position:absolute;left:0;right:0;top:0;height:2px;z-index:2;background:linear-gradient(90deg,transparent,#c4ef4f 20%,#eaffb5 50%,#c4ef4f 80%,transparent);box-shadow:0 0 18px #c4ef4f,0 0 40px #c4ef4f88;pointer-events:none;transition:opacity .4s}
+.scanline::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:90px;background:linear-gradient(0deg,#c4ef4f22,transparent)}
+#boxes{position:absolute;inset:0;z-index:3;pointer-events:none}
+.fbox{position:absolute;left:0;top:0;border:2px solid #ff5b3a;border-radius:10px;box-shadow:0 0 0 1px #0006,0 0 24px #ff5b3a55;animation:boxin .35s cubic-bezier(.2,.9,.3,1.3)}
+.fbox span{position:absolute;left:-2px;bottom:calc(100% + 6px);white-space:nowrap;font:700 12px Onest,sans-serif;background:#ff5b3a;color:#fff;border-radius:8px;padding:3px 8px}
+.fbox.r span{left:auto;right:-2px}.fbox.b span{bottom:auto;top:calc(100% + 6px)}
+@keyframes boxin{from{opacity:0;scale:1.6}}
+.corners i{position:absolute;width:34px;height:34px;border:3px solid #c4ef4fcc;z-index:3;pointer-events:none}
+.corners i:nth-child(1){left:18px;top:18px;border-right:0;border-bottom:0;border-top-left-radius:12px}.corners i:nth-child(2){right:18px;top:18px;border-left:0;border-bottom:0;border-top-right-radius:12px}
+.corners i:nth-child(3){left:18px;bottom:18px;border-right:0;border-top:0;border-bottom-left-radius:12px}.corners i:nth-child(4){right:18px;bottom:18px;border-left:0;border-top:0;border-bottom-right-radius:12px}
+.lhud{position:absolute;z-index:3;font:600 12px ui-monospace,Menlo,Consolas,monospace;color:#cfe2d3;background:#06150ec0;border-radius:8px;padding:5px 10px;pointer-events:none;display:flex;align-items:center;gap:8px}
+.lhud.tl{left:30px;top:30px}.lhud.bl{left:30px;bottom:30px}.lhud.br{right:30px;bottom:30px}
+.rec{width:9px;height:9px;border-radius:50%;background:#ff3a20;animation:blink 1.1s infinite}
+.sside{background:#0d2a1d;border:1px solid #ffffff17;border-radius:30px;padding:clamp(18px,2.2vw,26px);display:flex;flex-direction:column;gap:16px}
+.sside .chips button{color:#dfeee2;border-color:#ffffff2a}.sside .chips button[aria-pressed=true]{background:var(--leaf);color:var(--night);border-color:var(--leaf)}
+.sprog{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:15px}.sprog b{font-variant-numeric:tabular-nums}
+.sprog .pb{grid-column:1/3;height:6px;border-radius:6px;background:#ffffff1a;overflow:hidden}.sprog .pb i{display:block;height:100%;background:var(--leaf);transform-origin:left;transform:scaleX(0)}
+.slist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.slist li{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;background:#ffffff0b;border:1px solid #ffffff14;border-radius:18px;padding:12px 14px;transition:opacity .4s}
+.slist li.wait{opacity:.35}
+.slist b{font-family:Unbounded,sans-serif;font-size:15px;display:block}.slist span{font-size:13px;color:#a9c2b0}.slist em{font-style:normal;color:#ffb39f;font-weight:700}
+.slist li.ok b{color:var(--leaf)}
+.cb{display:block;height:5px;border-radius:5px;background:#ffffff1a;margin-top:8px;overflow:hidden}.cb i{display:block;height:100%;background:linear-gradient(90deg,#f0a030,#ff5b3a)}
+.slist .rv{display:flex;gap:8px;flex-wrap:wrap}
+.slist .rv button{font:700 13px Onest,sans-serif;border-radius:999px;padding:7px 12px;min-height:36px;cursor:pointer;border:1px solid #ffffff2e;background:transparent;color:#eaf5e6}
+.slist .rv button[data-a=yes]{background:var(--leaf);color:var(--night);border-color:var(--leaf)}
+.slist small{font-weight:700;font-size:13px;border-radius:999px;padding:5px 11px}.slist small.yes{background:#c4ef4f26;color:var(--leaf)}.slist small.no{background:#ffffff14;color:#b5ccbb}
+.note{font-size:13.5px;color:#9fbea8;border-left:3px solid var(--leaf);padding-left:12px;margin-top:auto}
+.leafbox.nogl::after{content:'Для живого листа нужен WebGL. Откройте страницу в Chrome, Edge или Safari.';position:absolute;inset:0;display:grid;place-items:center;color:#b5ccbb;padding:24px;text-align:center}
+@media(max-width:1000px){.scanui{grid-template-columns:minmax(0,1fr)}.leafbox{min-height:min(118vw,620px)}}
+@media(max-width:560px){.lhud.br{display:none}.lhud.tl{left:22px;top:22px}.lhud.bl{left:22px;bottom:22px}}
+@media(prefers-reduced-motion:reduce){.bokeh i,.hot i::after,.rec{animation:none}}
+
+/* лаборатория: три карточки */
+.lab-grid{grid-template-areas:'a b' 'c c'}
+.lab-grid>.lw:nth-child(1){grid-area:a}.lab-grid>.lw:nth-child(2){grid-area:b}.lab-grid>.lw:nth-child(3){grid-area:c}
+@media(max-width:1000px){.lab-grid{grid-template-areas:none}.lab-grid>.lw{grid-area:auto!important}}
+
+/* бегущие строки */
+.mwrap{overflow:hidden;position:relative;z-index:3;padding-block:34px 30px;margin-block:-34px -30px;pointer-events:none}
+.marq{overflow:hidden;white-space:nowrap;position:relative;z-index:3}
+.marq .row{display:inline-flex;gap:48px;padding-left:48px;animation:run 40s linear infinite}
+.marq.rev .row{animation-direction:reverse;animation-duration:55s}
+@keyframes run{to{transform:translateX(-50%)}}
+.m1{background:var(--leaf);color:var(--night);transform:rotate(-2deg);margin:-26px -2vw 0;padding:20px 0;box-shadow:0 20px 50px #0004}
+.m1 span{font:800 clamp(28px,4vw,54px) Unbounded,sans-serif;letter-spacing:-.03em;display:inline-flex;align-items:center;gap:48px}
+.m1 span::after{content:'';width:22px;height:22px;border-radius:50%;background:var(--night)}
+.m2{background:var(--night);color:#cfe2d3;transform:rotate(1.4deg);margin:-8px -2vw 0;padding:16px 0}
+.m2 span{font:500 18px Unbounded,sans-serif;display:inline-flex;align-items:center;gap:48px}
+.m2 span::after{content:'✦';color:var(--leaf)}
+
+/* проблема */
+.prob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.big{font:800 clamp(110px,17vw,240px)/.82 Unbounded,sans-serif;letter-spacing:-.06em;color:var(--tomato);white-space:nowrap}
+.big small{font-size:.26em;letter-spacing:-.02em;color:var(--ink);vertical-align:top;margin-right:.1em}
+.cap{font-size:21px;max-width:17em;margin-top:22px}
+.src{font-size:13px;color:var(--mute);margin-top:12px}
+.pain{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;padding:22px 0;border-top:1px solid var(--line)}
+.pain:last-child{border-bottom:1px solid var(--line)}
+.pain i{width:56px;height:56px;border-radius:18px;background:var(--night);color:var(--leaf);display:grid;place-items:center}
+.pain h3{font-weight:700;margin-bottom:4px}
+.pain p{color:var(--mute);font-size:16px}
+
+/* поток данных */
+.data{background:var(--night);color:#e6f2e8}
+.data .sub{color:#b5ccbb}
+.pipe{display:flex;align-items:stretch}
+.node{flex:1 1 0;background:var(--night2);border:1px solid #ffffff1c;border-radius:24px;padding:20px;position:relative}
+.node .ic{width:54px;height:54px;border-radius:16px;background:#0b2a1f;border:1px solid #c4ef4f44;display:grid;place-items:center;margin-bottom:14px}
+.node h3{color:#fff;font-weight:700;font-size:16px}
+.node p{color:#b5ccbb;font-size:14px;margin-top:4px}
+.node code{display:inline-block;margin-top:10px;font:600 12px ui-monospace,Menlo,monospace;color:#d8f0df;background:#ffffff10;border-radius:8px;padding:4px 8px;overflow-wrap:anywhere}
+.wire{flex:0 0 clamp(28px,4vw,64px);position:relative;align-self:center;height:40px}
+.wire::before{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:repeating-linear-gradient(90deg,#c4ef4f88 0 6px,transparent 6px 12px)}
+.wire b{position:absolute;top:50%;width:10px;height:10px;margin-top:-12px;border-radius:50%;background:var(--leaf);box-shadow:0 0 12px var(--leaf);animation:go 1.8s linear infinite}
+.wire b.rt{margin-top:4px;background:var(--tomato);box-shadow:0 0 12px var(--tomato);animation:back 2.4s linear infinite}
+.wire b:nth-child(2){animation-delay:.9s}
+@keyframes go{from{left:-6px;opacity:0}15%{opacity:1}85%{opacity:1}to{left:calc(100% - 4px);opacity:0}}
+@keyframes back{from{left:calc(100% - 4px);opacity:0}15%{opacity:1}85%{opacity:1}to{left:-6px;opacity:0}}
+@keyframes godown{from{top:-6px;opacity:0}20%{opacity:1}80%{opacity:1}to{top:calc(100% - 4px);opacity:0}}
+@keyframes goup{from{top:calc(100% - 4px);opacity:0}20%{opacity:1}80%{opacity:1}to{top:-6px;opacity:0}}
+.term{margin-top:22px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;align-items:stretch}
+.legend{display:grid;gap:14px;align-content:start}
+.legend div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:start;font-size:15px;color:#cfe2d3}
+.legend i{width:12px;height:12px;border-radius:50%;margin-top:6px}
+.legend b{color:#fff}
+.console{background:#06170f;border:1px solid #ffffff1c;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;min-height:340px}
+.console .bar{display:flex;gap:7px;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff14;font:600 12px ui-monospace,Menlo,monospace;color:#8fae98}
+.console .bar i{width:11px;height:11px;border-radius:50%}
+.console .bar i:nth-child(1){background:#ff5b3a}.console .bar i:nth-child(2){background:#f0a030}.console .bar i:nth-child(3){background:#4ea32c}
+.console .bar span{margin-left:auto}
+#log{margin:0;padding:14px 16px;font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#cfe2d3;overflow:hidden;flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .t{color:#6f8f79}#log .r{color:var(--leaf)}#log .s{color:var(--sky)}#log .a{color:#ffc58a}#log .e{color:var(--tomato)}
+
+/* лаборатория */
+.lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lw{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:clamp(18px,2.4vw,28px);display:flex;flex-direction:column;gap:14px}
+.lw header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lw h3{font-family:Unbounded,sans-serif;font-weight:700;font-size:20px;letter-spacing:-.02em}
+.lw header p{color:var(--mute);font-size:14px;margin-top:4px}
+.num{font:700 12px Unbounded,sans-serif;background:var(--night);color:var(--leaf);border-radius:999px;padding:6px 10px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:700 13px Onest,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--night);color:var(--leaf);border-color:var(--night)}
+.sl{display:grid;gap:2px}
+.sl label{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px}
+.sl output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-weight:500}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--night) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--night)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--leaf);border:3px solid var(--night);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:var(--leaf);border:3px solid var(--night)}
+.soil{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;align-items:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 42px Unbounded,sans-serif}
+.ring small{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:12px;color:var(--mute)}
+#arc{transition:stroke-dashoffset .4s,stroke .4s}
+.verdict{border-radius:16px;padding:12px 14px;font-size:15px;background:var(--paper)}
+.verdict b{display:block}
+.canvasbox{position:relative;border-radius:20px;overflow:hidden;background:#0b2a1f;aspect-ratio:4/3;touch-action:none}
+.canvasbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.canvasbox .hint{position:absolute;left:12px;top:12px;background:#0b2a1fcc;color:#dfeee2;border-radius:999px;padding:5px 12px;font-size:13px;pointer-events:none}
+.scanbar{display:flex;align-items:center;gap:12px;font-size:14px}
+.scanbar .pb{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.scanbar .pb i{display:block;height:100%;background:var(--leafd);width:0;transition:width .2s}
+.scanres{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-radius:16px;padding:12px 14px;background:var(--paper);font-size:15px}
+.scanres b{font-family:Unbounded,sans-serif}
+.fig{position:relative;height:250px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.readout div{background:var(--paper);border-radius:14px;padding:10px 12px}
+.readout span{display:block;font-size:12px;color:var(--mute)}
+.readout b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gh{display:grid;grid-template-columns:1fr 44px 1fr;grid-template-rows:repeat(4,auto);gap:8px;position:relative}
+.gh .z{border-radius:14px;min-height:64px;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;color:#0f1f17;transition:background .6s,transform .2s;position:relative}
+.gh .z:hover,.gh .z:focus{transform:scale(1.03)}
+.gh .z small{font:700 12px Unbounded,sans-serif}
+.gh .z b{font-variant-numeric:tabular-nums;font-size:16px}
+.gh .z.scan{box-shadow:0 0 0 3px var(--night),0 0 0 7px #c4ef4f99}
+.gh .aisle{grid-column:2;grid-row:1/5;border-radius:12px;background:repeating-linear-gradient(180deg,var(--line) 0 8px,transparent 8px 16px);position:relative}
+.gh .bot{position:absolute;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:9px;background:#fff;border:3px solid var(--night);box-shadow:0 0 0 6px #c4ef4f55;transition:top .7s cubic-bezier(.6,0,.3,1)}
+.ghfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.btn.sm{min-height:42px;padding:8px 18px;font-size:14px}
+.dark{background:var(--night);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* болезни */
+.dis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.flip{perspective:1400px;min-height:430px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;min-height:430px;transition:transform .7s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+@media(hover:hover){.flip:hover .in{transform:rotateY(180deg)}}
+.face{position:absolute;inset:0;border-radius:28px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.front{background:var(--night);color:#fff}
+.front svg{flex:1;width:100%;display:block}
+.front div{padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.front h3{font:700 22px Unbounded,sans-serif}
+.front small{color:#9fbea8;font-size:13px}
+.back{background:var(--card);border:1px solid var(--line);transform:rotateY(180deg);padding:24px;gap:10px}
+.back h3{font:700 20px Unbounded,sans-serif}
+.back dt{font-weight:700;margin-top:8px}
+.back dd{margin:0;color:var(--mute);font-size:15px}
+.back dl{margin:0}
+
+/* приложение */
+.appband{background:var(--card)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.phones{display:flex;justify-content:center;gap:22px;perspective:1200px}
+.phone{width:min(260px,46%);background:#0f1f17;border-radius:40px;padding:10px;box-shadow:0 40px 80px #0f1f1740;transition:transform .2s ease-out}
+.phone:nth-child(2){margin-top:60px}
+.scr{background:linear-gradient(180deg,#f3f9ef,#e6f2e1);border-radius:31px;padding:14px 12px;color:#0f1f17;font-size:11px;min-height:470px}
+.sb{display:flex;justify-content:space-between;font-weight:700;font-size:10px;margin-bottom:10px}
+.scr h4{font:700 16px Unbounded,sans-serif;margin:0 0 4px}
+.scr .mut{color:#536659;font-size:10px;margin-bottom:8px}
+.mini{display:grid;grid-template-columns:1fr 14px 1fr;gap:5px;background:#dfe9da;border-radius:14px;padding:7px}
+.mini i{height:44px;border-radius:8px;font-style:normal}
+.mini .ai{grid-column:2;grid-row:1/5;height:auto;background:#ece6db;border-radius:6px}
+.al{background:#fbe1da;color:#c23a22;border-radius:12px;padding:8px 10px;margin:6px 0}
+.al b{display:block}
+.rowk{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #d6e2cf}
+.aib{background:#dfe9da;border-radius:12px;padding:8px 10px;margin-top:8px}
+.pbtn{margin-top:10px;background:#0b2a1f;color:var(--leaf);border-radius:999px;text-align:center;padding:9px;font-weight:700}
+.feat{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.feat i{width:46px;height:46px;border-radius:14px;background:var(--night);color:var(--leaf);display:grid;place-items:center}
+.feat h3{font-weight:700}
+.feat p{color:var(--mute);font-size:15px}
+
+/* цифры */
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nums div{padding:28px 18px;border-left:1px solid var(--line)}
+.nums div:first-child{border-left:0}
+.nums b{display:block;font:800 clamp(32px,3.6vw,52px)/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.nums span{color:var(--mute);font-size:14px}
+
+/* призыв */
+.cta{background:radial-gradient(60% 80% at 50% 100%,#2c6e3c 0%,var(--night) 70%);color:#fff;text-align:center;overflow:hidden;position:relative}
+.cta h2{font-size:clamp(36px,6vw,84px);max-width:15ch;margin:0 auto 22px}
+.cta h2 em{font-style:normal;color:var(--leaf)}
+.cta .sub{color:#c3d6c8;margin:0 auto 40px}
+.mag{font-size:18px;min-height:68px;padding:16px 38px}
+.cta small{display:block;margin-top:22px;color:#9fbea8;font-size:14px}
+.orbit{position:absolute;width:900px;height:900px;left:50%;top:50%;margin:-450px 0 0 -450px;border:1px dashed #c4ef4f26;border-radius:50%;pointer-events:none;animation:spin 60s linear infinite}
+.orbit::after{content:'';position:absolute;top:-7px;left:50%;width:14px;height:14px;border-radius:50%;background:var(--leaf);box-shadow:0 0 20px var(--leaf)}
+.orbit.o2{width:620px;height:620px;margin:-310px 0 0 -310px;animation-duration:40s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* планы */
+.road{position:relative;padding-left:46px}
+.road .line{position:absolute;left:15px;top:8px;bottom:8px;width:3px;background:var(--line);border-radius:3px}
+.road .line i{position:absolute;inset:0;background:var(--night);transform-origin:top;transform:scaleY(.5);border-radius:3px}
+.step{position:relative;padding:18px 0 26px}
+.step::before{content:'';position:absolute;left:-41px;top:22px;width:22px;height:22px;border-radius:50%;background:var(--card);border:3px solid var(--night)}
+.step.done::before{background:var(--leaf)}
+.step small{font:700 12px Unbounded,sans-serif;color:var(--mute)}
+.step h3{font:700 22px Unbounded,sans-serif;margin:4px 0 6px}
+.step p{color:var(--mute)}
+.stack{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.stack span{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;font-weight:700}
+.stack small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+
+footer{background:var(--night);color:#c9dccd;overflow:hidden}
+.fbig{font:800 clamp(72px,17vw,280px)/.85 Unbounded,sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:2px var(--leaf);margin:0 0 30px;white-space:nowrap}
+.frow{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;border-top:1px solid #ffffff1f;padding-top:22px;font-size:15px}
+.frow nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.frow a{text-decoration:none;color:#e6f2e8}
+
+@media(prefers-reduced-motion:reduce){.marq .row,.orbit,.wire b,.tag i,.scrollhint i::after,.mega .ch{animation:none}.flip .in{transition:none}}
+@media(max-width:1000px){.head,.prob,.app,.term{grid-template-columns:minmax(0,1fr)}.lab-grid{grid-template-columns:minmax(0,1fr)}.dis{grid-template-columns:minmax(0,1fr)}.flip,.flip .in{min-height:380px}.nums{grid-template-columns:repeat(3,minmax(0,1fr))}.nums div:nth-child(4){border-left:0}.nums div:nth-child(n+4){border-top:1px solid var(--line)}.nav nav{display:none}.nav .btn{margin-left:auto}}
+@media(max-width:760px){.pipe{flex-direction:column}.wire{flex:0 0 44px;width:40px;height:auto;align-self:center}.wire::before{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto;background:repeating-linear-gradient(180deg,#c4ef4f88 0 6px,transparent 6px 12px)}.wire b{left:50%;margin:0 0 0 -12px;animation-name:godown}.wire b.rt{margin:0 0 0 2px;animation-name:goup}.steps{display:none}
+.soil{grid-template-columns:minmax(0,1fr)}.ring{margin:0 auto}.readout{grid-template-columns:repeat(2,minmax(0,1fr))}.phone:nth-child(2){display:none}.phone{width:min(270px,82%)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.nums div{border-left:0!important;border-top:1px solid var(--line)}.nums div:nth-child(-n+2){border-top:0}.nums div:nth-child(odd){border-right:1px solid var(--line)}.orbit{display:none}}
+@media(max-width:560px){body{font-size:16px}}
+</style>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C9 3 4 9 4 15c0 2 .6 3.6 1.4 4.8C7 12 12 9 16 8c-4 2-8 6-9.6 12.4C8 21.4 9.8 22 12 22c6 0 9-6 8-19z" fill="#c4ef4f"/></svg>FarmCare</a>
+  <nav aria-label="Разделы"><a href="#build">Робот</a><a href="#scan">Сканер</a><a href="#data">Как работает</a><a href="#lab">Лаборатория</a><a href="#app">Приложение</a><a href="#plans">Планы</a></nav>
+  <a class="btn lime" data-sim href="sim.html">Симуляция <span class="arrow">→</span></a>
+</header>
+
+<div id="stage">
+  <div class="sticky" id="sticky">
+    <canvas id="gl" aria-label="Трёхмерная модель робота FarmCare R1"></canvas>
+    <svg id="lead" aria-hidden="true"><line id="leadL"/><circle id="leadC"/></svg>
+    <div class="fallback" id="fb" hidden>Трёхмерная модель робота не загрузилась. Обновите страницу или откройте её в Chrome, Edge или Safari.</div>
+    <div class="cap" id="cap" aria-live="polite"><div class="capn"><b id="capN">01</b><span>/ <i id="capT">22</i></span></div><h3 id="capH"></h3><p id="capP"></p><div class="capbar"><i id="capBar"></i></div></div>
+    <div id="hots"></div><div class="hcard" id="hcard" hidden></div>
+    <div class="fin" id="fin"><span class="tag"><i></i>Сборка завершена</span><h2>FarmCare R1 <br>готов к&nbsp;обходу</h2><p>Покрутите робота и нажмите на светящиеся точки: каждая расскажет, что делает модуль.</p><div class="ctas"><a class="btn lime" data-sim href="sim.html">Увидеть в симуляции <span class="arrow">→</span></a><button class="btn ghost" id="spin" type="button">Покрутить 360°</button></div></div>
+    <div class="zoom"><button id="zin" type="button" aria-label="Приблизить">+</button><button id="zout" type="button" aria-label="Отдалить">−</button></div>
+    <div class="rhint" id="rhint">Зажмите и тяните, чтобы повернуть робота</div>
+  </div>
+  <div class="flow">
+    <section class="hero" id="top"><div class="in" id="heroIn">
+      <span class="tag"><i></i>Робот-агроном для теплиц · учебный проект</span>
+      <h1 class="mega" id="mega" aria-label="FarmCare">FarmCare</h1>
+      <p class="lead">Объезжает каждую грядку, проверяет почву и воздух, фотографирует листья и замечает болезнь раньше, чем она съест урожай. Всё видно в приложении <b>AgroCare</b>.</p>
+      <div class="ctas"><a class="btn lime" data-sim href="sim.html">Запустить симуляцию <span class="arrow">→</span></a><a class="btn ghost" href="#build">Собрать робота</a></div>
+      <div class="scrollhint"><i></i>Листайте: робот соберётся из 22 узлов у вас на глазах</div>
+    </div></section>
+    <div id="build" style="height:820vh"></div>
+  </div>
+</div>
+
+<div class="mwrap"><div class="marq m1" aria-hidden="true"><div class="row" id="mq1"></div></div>
+<div class="marq m2 rev" aria-hidden="true"><div class="row" id="mq2"></div></div></div>
+
+<section class="band" id="problem">
+  <div class="wrap prob">
+    <div>
+      <div class="big"><small>до</small><span id="c40" data-n="40">40</span>%</div>
+      <p class="cap">мирового урожая каждый год теряется из‑за вредителей и болезней растений</p>
+      <p class="src">Оценка ФАО ООН</p>
+    </div>
+    <div>
+      <h2 style="margin-bottom:22px">Болезнь заметна, когда уже поздно</h2>
+      <div class="pain rv"><i><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></i><div><h3>Сотни растений, один человек</h3><p>Заглянуть под каждый лист можно раз в несколько дней. Болезнь столько ждать не будет.</p></div></div>
+      <div class="pain rv"><i><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7 8 5 11 5 14a7 7 0 0 0 14 0c0-3-2-6-7-11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="14" r="1.6" fill="currentColor"/><circle cx="14" cy="11" r="1.3" fill="currentColor"/></svg></i><div><h3>Два пятна сегодня — полгрядки через неделю</h3><p>Фитофтороз начинается незаметно и в сырую погоду быстро переходит на соседние кусты.</p></div></div>
+      <div class="pain rv"><i><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 18V9m5 9V5m5 13v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i><div><h3>Полив и подкормка на глаз</h3><p>Снаружи не видно, где почва пересохла, закислилась или в ней кончился азот.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band scanner" id="scan">
+  <div class="wrap">
+    <div class="head"><h2>Камера видит то, что пропускает глаз</h2><p class="sub">Так работает сканер робота: луч проходит по листу, модель отмечает подозрительные пятна и пишет уверенность. Наведите курсор на лист, чтобы увидеть карту здоровья. Решение всегда за агрономом.</p></div>
+    <div class="scanui">
+      <div class="leafbox" id="leafbox">
+        <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <canvas id="leafgl" aria-label="Живой лист под сканером камеры"></canvas>
+        <div class="scanline" id="scanline" aria-hidden="true"></div>
+        <div id="boxes" aria-hidden="true"></div>
+        <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="lhud tl"><span class="rec"></span>CAM-01 · R1 · зона B2</div>
+        <div class="lhud bl" id="sframe"></div>
+        <div class="lhud br">Курсор над листом: карта здоровья</div>
+      </div>
+      <aside class="sside">
+        <div class="chips" id="lmode" role="group" aria-label="Какой лист показать"><button data-m="0" aria-pressed="true">Томат · фитофтороз</button><button data-m="1" aria-pressed="false">Огурец · мучнистая роса</button><button data-m="2" aria-pressed="false">Здоровый томат</button></div>
+        <div class="sprog" aria-live="polite"><span id="sstat">Сканирую лист…</span><b id="spct">0 %</b><div class="pb"><i id="sbar"></i></div></div>
+        <ul class="slist" id="slist"></ul>
+        <p class="note">Модель выдаёт вероятность, а не диагноз. Агроном подтверждает или отклоняет каждую находку, и система учится не путать болезнь с пятном от полива.</p>
+        <button class="btn sm dark" id="rescan" type="button" style="align-self:flex-start;border:1px solid #ffffff2e">Новый кадр</button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="band data" id="data">
+  <div class="wrap">
+    <div class="head"><h2>Робот говорит. Сервер думает. Приложение подсказывает.</h2><p class="sub">Робот ничего не хранит у себя: каждые полсекунды он отправляет данные на Django-сервер обычными HTTP-запросами, а в ответ получает команды. Ниже — живой поток, каким его видит сервер.</p></div>
+    <div class="pipe">
+      <div class="node"><div class="ic"><svg width="30" height="30" viewBox="-30 -30 60 60" aria-hidden="true"><rect x="-15" y="-22" width="30" height="44" rx="11" fill="#fff"/><rect x="-10" y="-16" width="20" height="12" rx="5" fill="#0b2a1f"/><circle cx="-4" cy="-10" r="2" fill="#c4ef4f"/><circle cx="4" cy="-10" r="2" fill="#c4ef4f"/></svg></div><h3>Робот</h3><p>Позиция, заряд, показания датчиков, снимки</p><code>Wi‑Fi · HTTP · JSON</code></div>
+      <div class="wire" aria-hidden="true"><b></b><b></b><b class="rt"></b></div>
+      <div class="node"><div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2" fill="none" stroke="#c4ef4f" stroke-width="2"/><rect x="3" y="14" width="18" height="6" rx="2" fill="none" stroke="#c4ef4f" stroke-width="2"/><circle cx="7" cy="7" r="1.2" fill="#ff5b3a"/><circle cx="7" cy="17" r="1.2" fill="#ff5b3a"/></svg></div><h3>Django API</h3><p>Проверяет ключ робота, считает индекс почвы и статусы зон</p><code>/api/robots/scan/</code></div>
+      <div class="wire" aria-hidden="true"><b></b><b></b></div>
+      <div class="node"><div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="#c4ef4f" stroke-width="2"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="#c4ef4f" stroke-width="2"/></svg></div><h3>База данных</h3><p>Зоны, роботы, показания, история работы</p><code>Zone · Robot · Event</code></div>
+      <div class="wire" aria-hidden="true"><b></b><b class="rt"></b></div>
+      <div class="node"><div class="ic"><svg width="24" height="28" viewBox="0 0 20 24" aria-hidden="true"><rect x="3" y="1" width="14" height="22" rx="3" fill="none" stroke="#c4ef4f" stroke-width="2"/><rect x="6" y="5" width="3.5" height="3.5" rx="1" fill="#4ea32c"/><rect x="10.5" y="5" width="3.5" height="3.5" rx="1" fill="#f0a030"/><rect x="6" y="9.5" width="3.5" height="3.5" rx="1" fill="#e5452c"/><rect x="10.5" y="9.5" width="3.5" height="3.5" rx="1" fill="#4ea32c"/></svg></div><h3>AgroCare</h3><p>Карта теплицы, сканер, роботы, рекомендации</p><code>/api/greenhouse/</code></div>
+    </div>
+    <div class="term">
+      <div class="legend">
+        <div><i style="background:var(--leaf)"></i><span><b>Зелёные точки</b> — данные идут от робота к серверу и дальше в приложение.</span></div>
+        <div><i style="background:var(--tomato)"></i><span><b>Красные точки</b> — обратно идут команды: «проверь зону B2», «зона обработана».</span></div>
+        <div><i style="background:var(--sky)"></i><span><b>В консоли справа</b> — те же запросы, что принимает наш сервер. Поля и адреса совпадают с кодом проекта.</span></div>
+        <div><i style="background:#ffc58a"></i><span><b>Ключ робота</b> в заголовке X-Robot-Key: без него сервер отклоняет запрос.</span></div>
+      </div>
+      <div class="console" aria-label="Поток запросов к серверу"><div class="bar"><i></i><i></i><i></i><span>python manage.py runserver</span></div><pre id="log"></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="lab">
+  <div class="wrap">
+    <div class="head"><h2>Лаборатория: потрогайте, как думает система</h2><p class="sub">Три живых модели. Формулы и пороги те же, что работают на сервере проекта.</p></div>
+    <div class="lab-grid">
+      <article class="lw">
+        <header><div><h3>Индекс почвы</h3><p>Четыре показателя превращаются в одну цифру от 0 до 100</p></div><span class="num">01</span></header>
+        <div class="chips" id="pre" role="group" aria-label="Примеры зон"><button data-p="0" aria-pressed="true">Здоровая</button><button data-p="1" aria-pressed="false">Пересохла</button><button data-p="2" aria-pressed="false">Кислая</button><button data-p="3" aria-pressed="false">Мало азота</button></div>
+        <div class="soil"><div id="sliders" style="display:grid;gap:8px"></div><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#4ea32c" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0"/></svg><b id="idx">0</b><small>индекс</small></div></div>
+        <div class="verdict" aria-live="polite"><b id="vt">—</b><span id="va"></span></div>
+      </article>
+      <article class="lw">
+        <header><div><h3>Климат за сутки</h3><p>Температура и влажность воздуха в теплице и когда растёт риск грибка</p></div><span class="num">02</span></header>
+        <div class="fig" id="clim"></div>
+        <div class="sl"><label for="hour">Время суток <output id="hout"></output></label><input type="range" id="hour" min="0" max="23.5" step="0.5" value="14"></div>
+        <div class="readout"><div><span>Воздух</span><b id="rt"></b></div><div><span>Влажность</span><b id="rh"></b></div><div><span>Риск грибка</span><b id="rr"></b></div><div><span>Робот</span><b id="rb"></b></div></div>
+      </article>
+      <article class="lw">
+        <header><div><h3>Тепловая карта теплицы</h3><p>Восемь зон и четыре взгляда на одни и те же данные</p></div><span class="num">03</span></header>
+        <div class="chips" id="hm" role="group" aria-label="Режим карты"><button data-m="st" aria-pressed="true">Состояние</button><button data-m="t" aria-pressed="false">Температура</button><button data-m="m" aria-pressed="false">Влажность почвы</button><button data-m="i" aria-pressed="false">Индекс</button></div>
+        <div class="gh" id="gh"></div>
+        <div class="ghfoot"><span id="ghl" aria-live="polite">Робот на базе</span><button class="btn sm dark" id="tour">Запустить обход</button></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="dis" style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><h2>Что ищет камера</h2><p class="sub">Три частые болезни томатов в теплице. Наведите или нажмите на карточку, чтобы перевернуть её.</p></div>
+    <div class="dis" id="discards"></div>
+  </div>
+</section>
+
+<section class="band appband" id="app">
+  <div class="wrap app">
+    <div class="phones" id="phones">
+      <div class="phone" aria-label="Экран «Карта теплицы»"><div class="scr"><div class="sb"><span>09:41</span><span>AgroCare</span></div><h4>Карта теплицы</h4><p class="mut">Состояние растений в реальном времени</p><div class="mini"><i style="background:#5fae3a"></i><i class="ai"></i><i style="background:#f0a43a"></i><i style="background:#5fae3a"></i><i style="background:#e2513b"></i><i style="background:#5fae3a"></i><i style="background:#f0a43a"></i><i style="background:#f0a43a"></i><i style="background:#5fae3a"></i></div><div class="rowk" style="margin-top:10px"><span>Растения в норме</span><b>50 %</b></div><div class="rowk"><span>Робот №1</span><b>87 %</b></div><div class="rowk"><span>Робот №2</span><b>42 %</b></div><div class="pbtn">Сценарий показа</div></div></div>
+      <div class="phone" aria-label="Экран «Зона B2»"><div class="scr"><div class="sb"><span>09:41</span><span>AgroCare</span></div><h4>Зона B2</h4><div class="al"><b>Требует внимания</b>Возможный фитофтороз, 87 %</div><div class="rowk"><span>Воздух</span><b>26,8 °C</b></div><div class="rowk"><span>Влажность воздуха</span><b>81 %</b></div><div class="rowk"><span>Влажность почвы</span><b>63 %</b></div><div class="rowk"><span>pH</span><b>6,79</b></div><div class="rowk"><span>Индекс почвы</span><b>96</b></div><div class="aib"><b>Рекомендация ИИ</b><br>Обработка фунгицидом и снижение влажности до 60 %.</div><div class="pbtn">Обработать зону</div></div></div>
+    </div>
+    <div>
+      <h2 style="margin-bottom:14px">AgroCare в кармане фермера</h2>
+      <p class="sub" style="margin-bottom:20px">Экраны спроектированы в Figma, а веб-версия уже подключена к серверу и показывает данные от роботов.</p>
+      <div class="feat rv"><i><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></i><div><h3>Карта теплицы</h3><p>Зоны окрашены по состоянию, роботы видны в реальном времени, есть режимы температуры и влажности.</p></div></div>
+      <div class="feat rv"><i><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></i><div><h3>Сканер растений</h3><p>Фото листа и пара вопросов о симптомах, а в ответ вероятная болезнь и чек-лист действий.</p></div></div>
+      <div class="feat rv"><i><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21 10v4" stroke="currentColor" stroke-width="2"/><rect x="5" y="9" width="8" height="6" rx="1" fill="currentColor"/></svg></i><div><h3>Управление роботами</h3><p>Заряд, текущая задача и кнопка «Отправить в зону»: команда уходит роботу через сервер.</p></div></div>
+      <div class="feat rv"><i><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><h3>История и статистика</h3><p>Каждый скан, полив и обработка по времени, и график доли здоровых растений.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-block:clamp(40px,6vw,80px)">
+  <div class="wrap nums" id="nums">
+    <div><b data-n="0.5" data-d="1">0,5 с</b><span>между отчётами робота серверу</span></div>
+    <div><b data-n="6">6</b><span>показателей у каждой грядки</span></div>
+    <div><b data-n="8">8</b><span>зон на карте демо-теплицы</span></div>
+    <div><b data-n="28" data-u=" %">28 %</b><span>заряда, и робот сам едет на базу</span></div>
+    <div><b data-n="3">3</b><span>болезни, которые ищет камера</span></div>
+  </div>
+</section>
+
+<section class="band cta" id="go">
+  <div class="orbit" aria-hidden="true"></div><div class="orbit o2" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative">
+    <h2>Посмотрите, как теплица <em>оживает</em></h2>
+    <p class="sub">Два робота, восемь зон, болезни, полив, зарядка, смена дня и ночи и сканер листьев. Нажмите «Сценарий показа» — и за полминуты пройдёте путь от найденной болезни до здоровой теплицы.</p>
+    <a class="btn lime mag" id="mag" data-sim href="sim.html">Запустить симуляцию <span class="arrow">→</span></a>
+    <small>Работает в браузере, на компьютере и на телефоне</small>
+  </div>
+</section>
+
+<section class="band" id="plans">
+  <div class="wrap">
+    <div class="head"><h2>Что сделано и что дальше</h2><p class="sub">Сервер и симуляция уже работают и готовы принять настоящего робота без единой правки бэкенда.</p></div>
+    <div class="road" id="road"><div class="line"><i id="roadfill"></i></div>
+      <div class="step done"><small>Готово</small><h3>Бэкенд на Django</h3><p>Участки, показания почвы и теплицы, индекс почвы, рекомендации, эндпоинты для экранов.</p></div>
+      <div class="step done"><small>Готово</small><h3>API роботов и симуляция</h3><p>Ключи роботов, телеметрия, сканы зон, команды от сервера, два робота и восемь зон.</p></div>
+      <div class="step done"><small>Готово</small><h3>Дизайн и веб-приложение AgroCare</h3><p>Карта, сканер, роботы, история, статистика и сценарий показа.</p></div>
+      <div class="step"><small>Дальше</small><h3>Мобильное приложение и вход по токену</h3><p>AgroCare на телефоне фермера с уведомлениями о проблемных зонах.</p></div>
+      <div class="step"><small>Дальше</small><h3>Нейросеть для фото листьев</h3><p>Обучение на открытых наборах снимков болезней томатов вместо правил.</p></div>
+      <div class="step"><small>Дальше</small><h3>Прототип робота</h3><p>ESP32, Raspberry Pi, датчики почвы и камера в настоящей теплице.</p></div>
+    </div>
+    <div class="stack"><span>Python · Django 6<small>сервер и модели</small></span><span>Django REST Framework<small>API</small></span><span>SQLite<small>база данных</small></span><span>JavaScript · SVG · WebGL<small>интерфейс и 3D</small></span><span>Figma<small>дизайн AgroCare</small></span><span>Git · GitHub<small>работа в ветках</small></span></div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:72px 36px">
+  <div class="wrap">
+    <p class="fbig">FarmCare</p>
+    <div class="frow"><span>Учебный проект, 2026 · робот для теплиц и приложение AgroCare</span><nav aria-label="Ссылки"><a href="#build">Робот</a><a href="#data">API</a><a href="#lab">Лаборатория</a><a data-sim href="sim.html">Симуляция</a></nav></div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const safe=(name,fn)=>{try{fn()}catch(e){console.error(name,e)}};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,U=(a,b)=>a+(b-a)*rnd();
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+/* ---------- навигация и бегущие строки ---------- */
+safe('nav',()=>{const nav=$('#nav');const f=()=>nav.classList.toggle('solid',scrollY>40);addEventListener('scroll',f,{passive:true});f();
+  const A=['Видит','Думает','Подсказывает','Поливает','Заряжается сам','Бережёт урожай'];$('#mq1').innerHTML=[...A,...A].map(t=>`<span>${t}</span>`).join('');
+  const B=['Влажность почвы','Температура почвы','Кислотность pH','Азот N','Воздух в теплице','Камера листьев','Фитофтороз','Мучнистая роса','Пятнистость','Автополив','Команды от сервера','Django REST API'];$('#mq2').innerHTML=[...B,...B].map(t=>`<span>${t}</span>`).join('')});
+
+safe('gsap',()=>{
+  const mg=$('#mega');mg.innerHTML=[...'FarmCare'].map((c,i)=>`<span class="ch${i>=4?' c':''}" aria-hidden="true">${c}</span>`).join('');
+  if(!window.gsap||!window.ScrollTrigger||RM)return;gsap.registerPlugin(ScrollTrigger);
+  gsap.from('#mega .ch',{yPercent:120,rotate:8,opacity:0,duration:1.2,ease:'expo.out',stagger:.055,delay:.1});
+  gsap.from('.hero .tag,.hero .lead,.hero .ctas,.scrollhint',{y:26,opacity:0,duration:1,ease:'power3.out',stagger:.09,delay:.55});
+  gsap.to('#mega',{yPercent:-30,scale:.92,ease:'none',scrollTrigger:{trigger:'#top',start:'top top',end:'bottom top',scrub:true}});
+  $$('.rv,.lw,.node,.flip,.step,.nums > div,.sside,.leafbox').forEach(el=>gsap.from(el,{y:40,opacity:.35,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 94%'}}));
+  gsap.from('.big',{scale:.86,opacity:.4,scrollTrigger:{trigger:'#problem',start:'top 85%',end:'top 35%',scrub:true}});
+  gsap.fromTo('#roadfill',{scaleY:.05},{scaleY:1,ease:'none',scrollTrigger:{trigger:'#road',start:'top 75%',end:'bottom 60%',scrub:true}});
+  gsap.from('.fbig',{xPercent:-12,scrollTrigger:{trigger:'footer',start:'top bottom',end:'bottom bottom',scrub:true}});
+});
+
+/* ---------- счётчики ---------- */
+safe('count',()=>{if(RM)return;const run=el=>{const to=+el.dataset.n,dec=+(el.dataset.d||0),unit=el.dataset.u||(dec?' с':''),t0=performance.now();
+    const f=n=>{const k=clamp((n-t0)/1400),val=to*(1-Math.pow(1-k,3));el.textContent=(dec?val.toFixed(dec).replace('.',','):Math.round(val))+unit;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);run(e.target)}}),{threshold:.6});
+  [...$$('#nums b'),$('#c40')].forEach(b=>io.observe(b))});
+
+/* ---------- живая консоль ---------- */
+safe('console',()=>{const log=$('#log'),lines=[];let n=0;const bat=[87,42],y=[237,402],x=[283,317],zones=['A1','A2','B1','B2','C1','C2','D1','D2'];
+  const ts=()=>new Date().toTimeString().slice(0,8);
+  const gen=()=>{n++;const r=n%2,z=zones[(n*3)%8];bat[r]=Math.max(20,bat[r]-.3);y[r]=(y[r]+37)%660+64;const k=n%7;
+    if(k===3)return[`<span class="t">${ts()}</span> <span class="r">POST</span> /api/robots/scan/ <span class="a">X-Robot-Key: 6e97…</span>`,`  {"zone": <span class="s">"${z}"</span>, "moisture": ${(55+rnd()*10).toFixed(1)}, "ph": ${(6.6+rnd()*.3).toFixed(2)}, "nitrogen": ${(70+rnd()*15).toFixed(1)}}`,`  ← 200 {"level": <span class="s">"ok"</span>, "soil_index": ${88+Math.floor(rnd()*10)}}`];
+    if(k===5)return[`<span class="t">${ts()}</span> <span class="r">POST</span> /api/robots/scan/ <span class="a">X-Robot-Key: 9c1d…</span>`,`  {"zone": <span class="s">"B2"</span>, "disease": <span class="s">"Фитофтороз"</span>, "disease_prob": 0.62}`,`  ← 200 {"level": <span class="e">"bad"</span>}  <span class="e">● событие: B2, признаки заболевания</span>`];
+    if(k===6)return[`<span class="t">${ts()}</span> <span class="s">GET</span>  /api/greenhouse/  ← 200 {"healthy_pct": 62, "robots": 2}`];
+    return[`<span class="t">${ts()}</span> <span class="r">POST</span> /api/robots/telemetry/ {"x": ${x[r]}, "y": ${y[r].toFixed(1)}, "battery": ${bat[r].toFixed(1)}}`,`  ← 200 {"goto": [${n%9===0?'<span class="e">"B2"</span>':''}], "treated": []}`]};
+  seed=3;const push=()=>{gen().forEach(l=>lines.push(l));while(lines.length>14)lines.shift();log.innerHTML=lines.join('\n')};
+  for(let i=0;i<6;i++)push();let vis=false;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(log);setInterval(()=>{if(vis&&!RM)push()},1100)});
+
+/* ---------- 01 индекс почвы (формула из farm/services.py) ---------- */
+safe('soil',()=>{const rs=(v,lo,hi,m)=>v>=lo&&v<=hi?100:Math.max(0,100-(v<lo?lo-v:v-hi)/m*100);
+  const SL=[{id:'m',n:'Влажность почвы',u:' %',min:0,max:100,st:1,sc:v=>rs(v,40,70,40),d:0},{id:'t',n:'Температура почвы',u:' °C',min:0,max:40,st:.5,sc:v=>rs(v,15,25,15),d:1},{id:'ph',n:'Кислотность pH',u:'',min:4,max:9,st:.05,sc:v=>rs(v,6.5,7,.3),d:2},{id:'n',n:'Азот (N)',u:'',min:0,max:100,st:1,sc:v=>clamp(v,0,100),d:0}];
+  const PRE=[{m:58,t:20,ph:6.8,n:82},{m:22,t:21,ph:6.75,n:80},{m:57,t:21,ph:6.1,n:80},{m:60,t:21,ph:6.7,n:40}],V={...PRE[0]};
+  $('#sliders').innerHTML=SL.map(s=>`<div class="sl"><label for="s_${s.id}">${s.n}<output id="o_${s.id}"></output></label><input type="range" id="s_${s.id}" min="${s.min}" max="${s.max}" step="${s.st}"></div>`).join('');
+  const calc=()=>{const sc=SL.map(s=>s.sc(V[s.id])),idx=Math.round(sc.reduce((a,b)=>a+b)/4);
+    SL.forEach((s,i)=>{const el=$('#s_'+s.id);el.value=V[s.id];el.style.setProperty('--p',((V[s.id]-s.min)/(s.max-s.min)*100)+'%');$('#o_'+s.id).textContent=V[s.id].toFixed(s.d).replace('.',',')+s.u+' · '+Math.round(sc[i])+' б.'});
+    const col=idx>=75?'#4ea32c':idx>=50?'#f0a030':'#e5452c';$('#idx').textContent=idx;$('#arc').style.strokeDashoffset=314.16*(1-idx/100);$('#arc').setAttribute('stroke',col);
+    $('#vt').textContent=idx>=75?'Зона зелёная: всё растёт хорошо':idx>=50?'Зона оранжевая: нужно внимание':'Зона красная: требуется помощь';$('#vt').style.color=col;
+    $('#va').textContent=V.m<40?'Почва сухая: робот польёт зону сам.':V.m>70?'Почва переувлажнена: сократите полив.':V.ph<6.5?'Почва кисловата: внесите доломитовую муку.':V.n<=66?'Мало азота: добавьте компост и повторите замер через неделю.':'Всё в порядке, продолжайте в том же духе.'};
+  SL.forEach(s=>$('#s_'+s.id).addEventListener('input',e=>{V[s.id]=+e.target.value;$$('#pre button').forEach(b=>b.setAttribute('aria-pressed','false'));calc()}));
+  $$('#pre button').forEach(b=>b.onclick=()=>{Object.assign(V,PRE[+b.dataset.p]);$$('#pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));calc()});calc()});
+
+safe('climate',()=>{const box=$('#clim'),hr=$('#hour');
+  const tC=h=>22+5*Math.sin((h-9)/24*2*Math.PI),hu=h=>70-10*Math.sin((h-9)/24*2*Math.PI);
+  const act=h=>h>=22||h<5?'на зарядке':h>=6&&h<8?'полив зон':Math.floor(h)%2===0?'обход A и B':'обход C и D';
+  const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W)return;const L=34,Rr=W<420?34:40,T=18,B=26,iw=W-L-Rr,ih=H-T-B,X=h=>L+h/24*iw,Yt=v=>T+(1-(v-15)/15)*ih,Yh=v=>T+(1-(v-50)/40)*ih;
+    let pt='',ph='',risk='';for(let h=0;h<=24.001;h+=.25){pt+=(h?'L':'M')+X(h).toFixed(1)+' '+Yt(tC(h)).toFixed(1);ph+=(h?'L':'M')+X(h).toFixed(1)+' '+Yh(hu(h)).toFixed(1)}
+    let inR=false,s=0;for(let h=0;h<=24.001;h+=.25){const r=hu(h)>=75&&h<24;if(r&&!inR){s=h;inR=true}if((!r||h>=23.99)&&inR){risk+=`<rect x="${X(s)}" y="${T}" width="${X(Math.min(h,24))-X(s)}" height="${ih}" fill="#e5452c" opacity=".1"/>`;inR=false}}
+    const h=+hr.value,gx=X(h);
+    box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График температуры и влажности воздуха за сутки">${risk}
+      ${[15,20,25,30].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Yt(v)}" y2="${Yt(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Yt(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}°</text>`).join('')}
+      ${[50,70,90].map(v=>`<text x="${W-Rr+6}" y="${Yh(v)+4}" font-size="11" fill="#3a8fd8">${v}%</text>`).join('')}
+      ${[0,6,12,18,24].map(v=>`<text x="${X(v)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${String(v%24).padStart(2,'0')}:00</text>`).join('')}
+      <path d="${ph}" fill="none" stroke="#3a8fd8" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <path d="${pt}" fill="none" stroke="#ff5b3a" stroke-width="3"/>
+      <text x="${X(12)}" y="${Yt(tC(12))-12}" text-anchor="middle" font-size="12" font-weight="700" fill="#ff5b3a">воздух, °C</text>
+      <text x="${X(12)}" y="${Yh(hu(12))+20}" text-anchor="middle" font-size="12" font-weight="700" fill="#3a8fd8">влажность, %</text>
+      <text x="${X(.3)}" y="${T-5}" font-size="11" fill="#c23a22">розовым — влажно, риск грибка</text>
+      <line x1="${gx}" x2="${gx}" y1="${T}" y2="${T+ih}" stroke="var(--ink)" stroke-width="1.5"/>
+      <circle cx="${gx}" cy="${Yt(tC(h))}" r="6" fill="#ff5b3a" stroke="var(--card)" stroke-width="2"/><circle cx="${gx}" cy="${Yh(hu(h))}" r="6" fill="#3a8fd8" stroke="var(--card)" stroke-width="2"/></svg>`;
+    $('#hout').textContent=String(Math.floor(h)).padStart(2,'0')+':'+(h%1?'30':'00');hr.style.setProperty('--p',(h/23.5*100)+'%');
+    $('#rt').textContent=tC(h).toFixed(1).replace('.',',')+' °C';$('#rh').textContent=Math.round(hu(h))+' %';const rk=hu(h)>=75;$('#rr').textContent=rk?'высокий':'низкий';$('#rr').style.color=rk?'var(--bad)':'var(--ok)';$('#rb').textContent=act(h)};
+  hr.addEventListener('input',draw);new ResizeObserver(draw).observe(box)});
+
+/* ---------- 04 тепловая карта ---------- */
+safe('heat',()=>{const gh=$('#gh');
+  const Z=[['A1',20.1,58,82,6.8,'ok'],['A2',21.5,60,48,6.7,'warn'],['B1',19.6,57,79,6.85,'ok'],['B2',26.8,63,82,6.79,'bad'],['C1',20.4,61,86,6.66,'ok'],['C2',20.9,57,80,6.1,'warn'],['D1',19.8,34,77,6.72,'warn'],['D2',21.3,60,85,6.9,'ok']].map(([id,t,m,n,ph,s])=>({id,t,m,n,ph,s}));
+  const rs=(v,lo,hi,mm)=>v>=lo&&v<=hi?100:Math.max(0,100-(v<lo?lo-v:v-hi)/mm*100),idx=z=>Math.round((rs(z.m,40,70,40)+rs(20,15,25,15)+rs(z.ph,6.5,7,.3)+Math.min(100,z.n))/4);
+  const mix=(a,b,t)=>{t=clamp(t);const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+  const SC={ok:'#8fcf55',warn:'#f5b04a',bad:'#f2735a'},ST={ok:'норма',warn:'внимание',bad:'проблема'};let mode='st';
+  gh.innerHTML='<div class="aisle"><div class="bot" id="bot" style="top:-6px"></div></div>'+Z.map((z,i)=>`<div class="z" id="z${z.id}" style="grid-column:${i%2?3:1};grid-row:${Math.floor(i/2)+1}" tabindex="0"><small>${z.id}</small><b></b></div>`).join('');
+  const paint=()=>Z.forEach(z=>{const el=$('#z'+z.id),b=el.querySelector('b');let c,t;
+    if(mode==='st'){c=SC[z.s];t=ST[z.s]}else if(mode==='t'){c=z.t<24?mix('#8fd3ff','#ffe08a',(z.t-17)/7):mix('#ffe08a','#ff7a5a',(z.t-24)/4);t=z.t.toFixed(1).replace('.',',')+' °C'}
+    else if(mode==='m'){c=mix('#f3dfb0','#5aa7e6',(z.m-20)/50);t=Math.round(z.m)+' %'}else{const v=idx(z);c=v>=75?'#8fcf55':v>=50?'#f5b04a':'#f2735a';t=v+' / 100'}
+    el.style.background=c;b.textContent=t;el.setAttribute('aria-label',`Зона ${z.id}: ${t}`)});
+  $$('#hm button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#hm button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});paint();
+  let busy=false;$('#tour').onclick=async()=>{if(busy)return;busy=true;$('#tour').disabled=true;const bot=$('#bot'),sl=ms=>new Promise(r=>setTimeout(r,RM?60:ms));seed=11;
+    for(let r=0;r<4;r++){const L='ABCD'[r],pair=[Z[r*2],Z[r*2+1]];bot.style.top=`calc(${r*25+12.5}% - 13px)`;$('#ghl').textContent='Робот едет к участку '+L;await sl(800);
+      pair.forEach(z=>$('#z'+z.id).classList.add('scan'));$('#ghl').textContent=`Сканирует ${L}1 и ${L}2`;await sl(700);
+      pair.forEach(z=>{z.t=+(z.t+U(-.4,.4)).toFixed(1);if(z.m<40){z.m=62;z.s='ok';$('#ghl').textContent='Полив зоны '+z.id}});paint();await sl(500);pair.forEach(z=>$('#z'+z.id).classList.remove('scan'))}
+    bot.style.top='-6px';$('#ghl').textContent='Обход завершён: D1 полита, данные обновлены';await sl(700);busy=false;$('#tour').disabled=false};
+});
+
+/* ---------- болезни ---------- */
+safe('dis',()=>{const leaf=(n,c,rx,ry)=>{seed=n*13+3;let s='';for(let i=0;i<n;i++)s+=`<ellipse cx="${U(-22,22).toFixed(0)}" cy="${U(-44,40).toFixed(0)}" rx="${rx}" ry="${ry}" fill="${c}" opacity=".92"/>`;
+  return`<svg viewBox="-100 -80 200 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-140" y="-120" width="280" height="240" fill="#0b2a1f"/><circle cx="70" cy="-40" r="70" fill="#103a2b"/><circle cx="-80" cy="60" r="50" fill="#0e3326"/><g transform="rotate(-28)"><path d="M0-62C36-42 40 22 0 62C-40 22-36-42 0-62z" fill="#7cb85a"/><path d="M0-56V58" stroke="#e7e39a" stroke-width="3"/>${[-30,-10,10,30].map(y=>`<path d="M0 ${y}l18-12M0 ${y}l-18-12" stroke="#a8d27f" stroke-width="2" fill="none"/>`).join('')}${s}</g></svg>`};
+  const D=[['Фитофтороз','самая опасная',leaf(6,'#6b3a1f',6,5),'Бурые расплывчатые пятна на листьях и плодах, снизу листа белёсый налёт.','Высокая влажность, прохладные ночи, вода на листьях.','Удалить поражённые листья, снизить влажность до 60 %, обработать фунгицидом.'],
+   ['Мучнистая роса','любит застой воздуха',leaf(5,'#f4f4ee',10,7),'Белый мучнистый налёт пятнами на верхней стороне листа, лист желтеет.','Перепады температуры, загущённые посадки, плохое проветривание.','Проветривать теплицу, убрать больные листья, препараты на основе серы.'],
+   ['Пятнистость','начинается снизу',leaf(9,'#c8452c',4,4),'Мелкие круглые пятна с тёмной каймой на нижних листьях.','Полив по листьям, капли влаги на листве, тесная посадка.','Поливать под корень, удалить нижние листья, медьсодержащие препараты.']];
+  $('#discards').innerHTML=D.map(([n,s,p,a,b,c])=>`<div class="flip" tabindex="0" role="button" aria-label="${n}: перевернуть карточку"><div class="in"><div class="face front">${p}<div><h3>${n}</h3><small>${s}</small></div></div><div class="face back"><h3>${n}</h3><dl><dt>Признаки</dt><dd>${a}</dd><dt>Когда появляется</dt><dd>${b}</dd><dt>Что делать</dt><dd>${c}</dd></dl></div></div></div>`).join('');
+  $$('.flip').forEach(f=>{f.onclick=()=>f.classList.toggle('on');f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.classList.toggle('on')}}})});
+
+/* ---------- наклон телефонов и магнитная кнопка ---------- */
+safe('tilt',()=>{if(RM||!matchMedia('(hover:hover)').matches)return;const ph=$('#phones');
+  ph.addEventListener('pointermove',e=>{const r=ph.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;$$('.phone').forEach((p,i)=>p.style.transform=`rotateY(${x*16}deg) rotateX(${-y*12}deg) translateZ(${i*20}px)`)});
+  ph.addEventListener('pointerleave',()=>$$('.phone').forEach(p=>p.style.transform=''));
+  const m=$('#mag');m.addEventListener('pointermove',e=>{const r=m.getBoundingClientRect();m.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`});m.addEventListener('pointerleave',()=>m.style.transform='')});
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+window.__3d=true;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* ================= 3D-робот FarmCare R1: сборка по скроллу ================= */
+function initRobot(){
+const stage=$('#stage'),cv=$('#gl'),sticky=$('#sticky');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});if(!renderer.getContext())throw 0}
+catch(e){$('#fb').hidden=false;return}
+const mobile=matchMedia('(max-width:760px)').matches,coarse=matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.6:1.75));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const V=THREE.Vector3,Q=THREE.Quaternion,PI=Math.PI;
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),.04).texture;
+const camera=new THREE.PerspectiveCamera(30,1,.1,200);
+
+/* свет */
+scene.add(new THREE.HemisphereLight(0xeafff0,0x0b2a1f,.55));
+const key=new THREE.DirectionalLight(0xfff3e2,2.6);key.position.set(5,11,7);key.castShadow=true;
+key.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:2,far:30});
+key.shadow.bias=-.0005;key.shadow.normalBias=.02;scene.add(key);
+const rim=new THREE.DirectionalLight(0xc4ef4f,1.4);rim.position.set(-7,5,-6);scene.add(rim);
+const fill=new THREE.DirectionalLight(0x9fd8ff,.6);fill.position.set(-5,2,7);scene.add(fill);
+
+/* текстуры на канвасе */
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.userData.c=c;t.userData.g=g;return t}
+let ps=11;const pr=()=>(ps=ps*16807%2147483647)/2147483647;
+function pcbDraw(base,trace,silk,label,sub){return(g,w,h)=>{
+  g.fillStyle=base;g.fillRect(0,0,w,h);
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#ffffff10');gr.addColorStop(1,'#00000025');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle=trace;g.lineCap='round';
+  for(let i=0;i<70;i++){let x=pr()*w,y=pr()*h;g.lineWidth=1+pr()*2.5;g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){const d=20+pr()*90,a=Math.floor(pr()*8)*PI/4;x+=Math.cos(a)*d;y+=Math.sin(a)*d;g.lineTo(x,y)}g.stroke()}
+  g.fillStyle='#d8b05a';for(let i=0;i<60;i++){g.beginPath();g.arc(pr()*w,pr()*h,1.5+pr()*2,0,7);g.fill()}
+  [[14,14],[w-14,14],[14,h-14],[w-14,h-14]].forEach(([x,y])=>{g.fillStyle='#d9b25a';g.beginPath();g.arc(x,y,11,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(x,y,6,0,7);g.fill()});
+  g.fillStyle=silk;g.font=`700 ${Math.round(h*.075)}px Onest,Arial,sans-serif`;g.fillText(label,w*.06,h*.9);
+  if(sub){g.font=`500 ${Math.round(h*.05)}px Onest,Arial,sans-serif`;g.fillText(sub,w*.06,h*.78)}
+  g.strokeStyle=silk;g.lineWidth=2;g.globalAlpha=.7;for(let i=0;i<8;i++){const x=pr()*w*.8,y=pr()*h*.6;g.strokeRect(x,y,20+pr()*40,14+pr()*30)}g.globalAlpha=1}}
+
+const glowTex=ctex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#ffffff');r.addColorStop(.25,'#ffffffaa');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,w,h)});
+glowTex.colorSpace=THREE.NoColorSpace;
+const glows=[];
+function glowAt(parent,c,s,kind){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.setScalar(s);sp.userData.kind=kind;parent.add(sp);glows.push(sp)}
+/* материалы */
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,...o}),phys=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,...o});
+const MAT={
+  alu:phys(0xd3d9de,{metalness:.95,roughness:.32}),aluDark:phys(0x59616a,{metalness:.85,roughness:.38}),
+  anod:phys(0x2b3238,{metalness:.7,roughness:.42}),steel:std(0xcdd1d6,{metalness:1,roughness:.2}),
+  brass:std(0xc9a24f,{metalness:1,roughness:.28}),gold:std(0xe0b860,{metalness:1,roughness:.22}),copper:std(0xd17a45,{metalness:1,roughness:.3}),
+  shell:phys(0xeef3ea,{roughness:.4,clearcoat:.5,clearcoatRoughness:.25}),shellDark:phys(0x16352a,{roughness:.45,clearcoat:.4}),
+  lime:phys(0xc4ef4f,{roughness:.4,clearcoat:.6}),rubber:std(0x1d1f21,{roughness:.9}),tire:std(0x222426,{roughness:.82}),
+  black:std(0x16181b,{roughness:.5}),plastic:std(0x2b2e33,{roughness:.55}),chip:std(0x121212,{roughness:.3,metalness:.15}),
+  white:std(0xf2f2ee,{roughness:.5}),yellow:std(0xf2c230,{roughness:.45}),red:phys(0xd8261c,{roughness:.35,clearcoat:.8}),
+  blueTerm:std(0x2f6fd0,{roughness:.5}),cap:std(0x1d2a5a,{roughness:.35,metalness:.2}),
+  wireR:std(0xd8261c,{roughness:.5}),wireB:std(0x1a1a1a,{roughness:.5}),wireY:std(0xf2c230,{roughness:.5}),wireG:std(0x3cae4a,{roughness:.5}),wireBl:std(0x2f6fd0,{roughness:.5}),
+  ribbon:std(0xf0ede4,{roughness:.6,side:THREE.DoubleSide}),silicone:phys(0xe8f4f0,{transparent:true,opacity:.55,roughness:.2,clearcoat:.6}),
+  acrylic:phys(0x0e2219,{transparent:true,opacity:.42,roughness:.04,clearcoat:1,clearcoatRoughness:.02,depthWrite:false}),
+  glass:phys(0xe6f6ff,{transparent:true,opacity:.2,roughness:.03,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),
+  water:phys(0x41b7f2,{transparent:true,opacity:.6,roughness:.08,clearcoat:1}),
+  lens:phys(0x050608,{roughness:0,clearcoat:1,iridescence:.9,iridescenceIOR:1.6,metalness:.2}),
+  dome:phys(0xffffff,{transparent:true,opacity:.28,roughness:.05,clearcoat:1,depthWrite:false}),
+};
+const pcbMat=(base,trace,silk,label,sub,w=512,h=340)=>{const t=ctex(w,h,pcbDraw(base,trace,silk,label,sub));const top=std(0xffffff,{map:t,roughness:.45,metalness:.05});const side=std(base,{roughness:.6});return[side,side,top,side,side,side]};
+const leds=[];const led=(c,base=1,kind='on')=>{const m=std(0x202020,{emissive:c,emissiveIntensity:0,roughness:.3});m.userData={base,kind};leds.push(m);return m};
+
+/* геометрия и меши */
+const G={};const geo=(k,f)=>G[k]||(G[k]=f());
+function mk(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;return o}
+const B=(w,h,d,m,...p)=>mk(geo(`b${w}|${h}|${d}`,()=>new THREE.BoxGeometry(w,h,d)),m,...p);
+const RB=(w,h,d,r,m,...p)=>mk(geo(`r${w}|${h}|${d}|${r}`,()=>new RoundedBoxGeometry(w,h,d,4,r)),m,...p);
+const C=(rt,rb,h,s,m,...p)=>mk(geo(`c${rt}|${rb}|${h}|${s}`,()=>new THREE.CylinderGeometry(rt,rb,h,s)),m,...p);
+const S=(r,m,...p)=>mk(geo(`s${r}`,()=>new THREE.SphereGeometry(r,20,14)),m,...p);
+const grp=(x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);return g};
+const add=(p,...c)=>{c.forEach(o=>p.add(o));return p};
+/* болт с шестигранной головкой и шайбой, ось Y */
+function bolt(s=1){const g=new THREE.Group();g.add(C(.034*s,.034*s,.022*s,6,MAT.steel,0,.026*s,0),C(.046*s,.046*s,.008*s,20,MAT.steel,0,.008*s,0));return g}
+function buttonHead(s=1){const g=new THREE.Group();g.add(mk(geo('bh'+s,()=>new THREE.SphereGeometry(.03*s,14,8,0,PI*2,0,PI/2)),MAT.steel,0,0,0));g.add(B(.034*s,.006*s,.008*s,MAT.black,0,.028*s,0));return g}
+function pins(n,rows,pitch,mat=MAT.gold){const g=new THREE.Group();const im=new THREE.InstancedMesh(geo('pin',()=>new THREE.BoxGeometry(.012,.09,.012)),mat,n*rows);const d=new THREE.Object3D();let k=0;for(let r=0;r<rows;r++)for(let i=0;i<n;i++){d.position.set((i-(n-1)/2)*pitch,.045,(r-(rows-1)/2)*pitch);d.updateMatrix();im.setMatrixAt(k++,d.matrix)}im.castShadow=true;g.add(im);g.add(B(n*pitch,.025,rows*pitch,MAT.black,0,.012,0));return g}
+function tube(pts,r,m,seg=48){return mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p))),seg,r,8,false),m)}
+function cap(r,h){const g=new THREE.Group();g.add(C(r,r,h,18,MAT.cap,0,h/2,0),C(r*.92,r*.92,.004,18,MAT.steel,0,h+.002,0));return g}
+
+/* алюминиевый профиль 2020 */
+function profileGeo(L){return geo('pr'+L,()=>{const a=.1,s=new THREE.Shape();const side=[[-a,-a],[-.031,-a],[-.031,-a+.02],[-.055,-a+.024],[-.055,-a+.034],[-.024,-a+.062],[.024,-a+.062],[.055,-a+.034],[.055,-a+.024],[.031,-a+.02],[.031,-a]];
+  const pts=[];for(let k=0;k<4;k++){const c=Math.cos(k*PI/2),sn=Math.sin(k*PI/2);side.forEach(([x,y])=>pts.push(new THREE.Vector2(x*c-y*sn,x*sn+y*c)))}
+  s.setFromPoints(pts);const h=new THREE.Path();h.absarc(0,0,.021,0,PI*2,true);s.holes.push(h);
+  const g=new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false,curveSegments:8});g.translate(0,0,-L/2);g.computeVertexNormals();return g})}
+
+/* ---------- реестр деталей ---------- */
+const bot=new THREE.Group();scene.add(bot);
+const steps=[];let cur=null;const anchors={};
+function STEP(title,text,ap=[0,1,0],dist=1){cur={title,text,ap:new V(...ap).normalize(),dist,pieces:[]};steps.push(cur)}
+function PIECE(obj,ap,dist){bot.add(obj);obj.updateMatrix();cur.pieces.push({obj,tp:obj.position.clone(),tq:obj.quaternion.clone(),ap:ap?new V(...ap).normalize():cur.ap,dist:dist||cur.dist,sp:new V(),sq:new Q(),seed:pr(),p:-1});return obj}
+
+/* 1. Рама */
+STEP('Рама из профиля 2020','Алюминиевый профиль с Т-пазами: лёгкий, прочный, к нему крепится всё остальное.',[0,1,0],1.6);
+[-.98,.98].forEach(z=>PIECE(mk(profileGeo(4.2),MAT.alu,0,.9,z,0,PI/2,0),[0,.4,Math.sign(z)],2));
+[-1.9,0,1.9].forEach(x=>PIECE(mk(profileGeo(1.76),MAT.alu,x,.9,0),[0,1,0],1.6));
+
+/* 2. Уголки и болты */
+STEP('Уголки и болты М5','Двенадцать уголков и полсотни винтов: рама не люфтит, даже когда робот едет по неровному полу.',[0,1,0],.9);
+[-1.9,0,1.9].forEach(x=>[-1,1].forEach(sz=>{const g=grp(x,1.0,sz*.78);
+  const L=new THREE.Group();L.add(B(.18,.012,.16,MAT.alu,0,.006,0),B(.18,.13,.012,MAT.alu,0,-.06,sz*.08));
+  [-.05,.05].forEach(dx=>{const b=bolt(.8);b.position.set(dx,.012,-.02*sz);L.add(b)});g.add(L);PIECE(g)}));
+
+/* 3. Мотор-редукторы */
+STEP('Мотор-редукторы 12 В ×4','Металлические редукторы с энкодерами: робот едет медленно и точно останавливается у каждой грядки.',[0,-.4,1],1.2);
+const motors=[];
+[[1.55,1],[-1.55,1],[1.55,-1],[-1.55,-1]].forEach(([x,sz])=>{const g=grp(x,.62,sz*.72,0,sz>0?0:PI,0);
+  const gb=C(.19,.19,.22,32,MAT.steel,0,0,.27,PI/2,0,0);const face=C(.2,.2,.02,32,MAT.aluDark,0,0,.39,PI/2,0,0);
+  const can=C(.165,.165,.42,32,MAT.alu,0,0,-.05,PI/2,0,0);const end=C(.168,.168,.06,32,MAT.black,0,0,-.29,PI/2,0,0);
+  const enc=C(.11,.11,.05,28,MAT.chip,0,0,-.345,PI/2,0,0);const shaft=C(.03,.03,.18,12,MAT.steel,0,0,.48,PI/2,0,0);
+  add(g,gb,face,can,end,enc,shaft);
+  for(let i=0;i<6;i++){const a=i/6*PI*2;g.add(C(.015,.015,.01,8,MAT.black,Math.cos(a)*.15,Math.sin(a)*.15,.402,PI/2,0,0))}
+  for(let i=0;i<3;i++)g.add(B(.42,.006,.006,MAT.aluDark,0,.168,-.2+i*.1));
+  const pl=B(.46,.52,.025,MAT.alu,0,.08,.42);g.add(pl);
+  [[-.16,.25],[.16,.25],[-.16,-.12],[.16,-.12]].forEach(([bx,by])=>{const b=bolt(.7);b.position.set(bx,by,.432);b.rotation.x=PI/2;g.add(b)});
+  g.add(B(.03,.02,.04,MAT.brass,-.05,.12,-.37),B(.03,.02,.04,MAT.brass,.05,.12,-.37));
+  motors.push(g);PIECE(g,[0,-.3,sz],1.4)});
+
+/* 4. Колёса */
+STEP('Колёса 125 мм с протектором','Резина с ёлочкой протектора не скользит по мокрому полу теплицы. Диски с пятью спицами.',[0,.2,1],1.6);
+const tireG=geo('tire',()=>{const pts=[[.4,-.2],[.53,-.2],[.575,-.19],[.603,-.16],[.616,-.1],[.62,0],[.616,.1],[.603,.16],[.575,.19],[.53,.2],[.4,.2]].map(([r,y])=>new THREE.Vector2(r,y));const g=new THREE.LatheGeometry(pts,64);g.rotateX(PI/2);return g});
+const rimG=geo('rim',()=>{const s=new THREE.Shape();s.absarc(0,0,.405,0,PI*2,false);for(let i=0;i<5;i++){const a=i/5*PI*2,h=new THREE.Path();h.absellipse(Math.cos(a)*.24,Math.sin(a)*.24,.09,.07,0,PI*2,true,a);s.holes.push(h)}const c=new THREE.Path();c.absarc(0,0,.055,0,PI*2,true);s.holes.push(c);return new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:3,curveSegments:24})});
+const wheels=[];
+[[1.55,1],[-1.55,1],[1.55,-1],[-1.55,-1]].forEach(([x,sz])=>{const g=grp(x,.62,sz*1.42,0,sz>0?0:PI,0);const sp=new THREE.Group();g.add(sp);
+  sp.add(mk(tireG,MAT.tire));
+  const lug=new THREE.InstancedMesh(geo('lug',()=>new RoundedBoxGeometry(.075,.05,.15,2,.012)),MAT.tire,64);const d=new THREE.Object3D();
+  for(let i=0;i<64;i++){const row=i%2,a=(Math.floor(i/2)+row*.5)/32*PI*2;d.position.set(Math.cos(a)*.622,Math.sin(a)*.622,row?.095:-.095);d.rotation.set(0,0,a-PI/2);d.rotateY(row?.4:-.4);d.updateMatrix();lug.setMatrixAt(i,d.matrix)}
+  lug.castShadow=true;sp.add(lug);
+  sp.add(mk(rimG,MAT.anod,0,0,.1));sp.add(mk(geo('barrel',()=>{const g=new THREE.CylinderGeometry(.4,.4,.36,40,1,true);g.rotateX(PI/2);return g}),new THREE.MeshStandardMaterial({color:0x3a4148,metalness:.8,roughness:.4,side:THREE.DoubleSide})));
+  sp.add(C(.11,.12,.08,32,MAT.alu,0,0,.17,PI/2,0,0),C(.065,.065,.03,32,MAT.lime,0,0,.22,PI/2,0,0));
+  for(let i=0;i<5;i++){const a=i/5*PI*2+PI/5;sp.add(C(.02,.02,.04,6,MAT.steel,Math.cos(a)*.085,Math.sin(a)*.085,.2,PI/2,0,0))}
+  wheels.push(sp);PIECE(g,[0,.25,sz],1.8);if(x>0&&sz>0)anchors.wheel=g});
+
+/* 5. Дека */
+STEP('Перфорированная дека','Пластина с сеткой отверстий: любой новый модуль можно прикрутить без сверления. Так робот остаётся модульным.',[0,1,0],1.8);
+const deckG=geo('deck',()=>{const s=new THREE.Shape(),w=2.15,h=1.15,r=.12;s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);
+  for(let i=0;i<21;i++)for(let j=0;j<11;j++){const hp=new THREE.Path();hp.absarc(-2+i*.2,-1+j*.2,.04,0,PI*2,true);s.holes.push(hp)}
+  const g=new THREE.ExtrudeGeometry(s,{depth:.035,bevelEnabled:false,curveSegments:6});g.rotateX(-PI/2);return g});
+PIECE(mk(deckG,MAT.anod,0,1.0,0),[0,1,0],2);
+
+/* 6. Аккумулятор */
+STEP('Аккумулятор Li‑ion 3S, 10 А·ч','11,1 В и 10 ампер-часов: около четырёх часов обхода. Когда заряд падает ниже 28 %, робот сам едет на базу.',[0,1,0],1.6);
+{const lab=ctex(512,330,(g,w,h)=>{g.fillStyle='#1c2a24';g.fillRect(0,0,w,h);g.fillStyle='#c4ef4f';g.fillRect(0,0,w,46);g.fillStyle='#0b2a1f';g.font='800 30px Onest,Arial';g.fillText('FarmCare PWR',18,33);
+  g.fillStyle='#eaf5e6';g.font='800 56px Onest,Arial';g.fillText('11.1V',22,128);g.font='600 30px Onest,Arial';g.fillText('10 000 mAh · 3S4P',24,176);g.font='500 20px Onest,Arial';g.fillStyle='#9fbea8';g.fillText('Li-ion 18650 · 111 Wh · BMS 20A',24,212);
+  g.strokeStyle='#c4ef4f';g.lineWidth=4;g.strokeRect(330,80,150,70);g.fillRect(480,100,10,30);for(let i=0;i<4;i++){g.fillStyle=i<3?'#c4ef4f':'#ffffff22';g.fillRect(340+i*35,90,28,50)}
+  g.fillStyle='#ffc23a';g.beginPath();g.moveTo(40,300);g.lineTo(60,262);g.lineTo(80,300);g.fill();g.fillStyle='#9fbea8';g.font='500 16px Onest,Arial';g.fillText('Не протыкать · не нагревать выше 60 °C',100,292)});
+  const side=std(0x1c2a24,{roughness:.55});const g=grp(-.95,1.25,0);g.add(mk(geo('batt',()=>new RoundedBoxGeometry(1.2,.42,.78,4,.05)),[side,side,std(0xffffff,{map:lab,roughness:.5}),side,side,side]));
+  [-.35,.35].forEach(x=>g.add(B(.08,.44,.8,MAT.black,x,0,0)));
+  g.add(RB(.16,.1,.08,.015,MAT.yellow,.66,.05,.15),tube([[.6,.05,.15],[.72,.12,.2],[.85,.1,.35]],.022,MAT.wireR,16),tube([[.6,.05,.1],[.74,.1,.05],[.85,.08,-.1]],.022,MAT.wireB,16));
+  PIECE(g);anchors.battery=g}
+
+/* 7. BMS и DC-DC */
+STEP('Плата BMS и преобразователь 5 В','BMS защищает батарею от перезаряда, а DC‑DC даёт ровные 5 вольт для Raspberry Pi.',[0,1,0],1.2);
+{const g=grp(-1.05,1.07,.8);g.add(B(.42,.025,.26,pcbMat('#1f6b3a','#2f8a4c','#f2f2ee','BMS 3S 20A'),0,0,0));for(let i=0;i<4;i++)g.add(B(.05,.02,.05,MAT.chip,-.15+i*.08,.02,-.05));g.add(B(.08,.03,.06,MAT.white,.15,.025,.06));
+  [[-.18,-.1],[.18,-.1],[-.18,.1],[.18,.1]].forEach(([x,z])=>g.add(C(.015,.015,.06,8,MAT.brass,x,-.04,z)));PIECE(g)}
+{const g=grp(-1.05,1.07,-.8);g.add(B(.44,.025,.22,pcbMat('#1e4f9a','#2d66bf','#f2f2ee','DC-DC 5V 5A'),0,0,0));g.add(C(.06,.06,.07,20,MAT.black,-.08,.05,0),C(.062,.062,.012,20,MAT.copper,-.08,.07,0));const cp=cap(.04,.1);cp.position.set(.08,.012,-.04);g.add(cp);g.add(B(.05,.04,.04,MAT.blueTerm,.16,.03,.05),C(.008,.008,.02,8,MAT.brass,.16,.06,.05));
+  [[-.19,-.08],[.19,-.08],[-.19,.08],[.19,.08]].forEach(([x,z])=>g.add(C(.015,.015,.06,8,MAT.brass,x,-.04,z)));PIECE(g)}
+
+/* 8. Драйверы моторов */
+STEP('Драйверы моторов ×2','Две платы с радиаторами управляют четырьмя моторами: скорость, разворот на месте и плавный старт.',[0,1,0],1.2);
+[-.55,.55].forEach(z=>{const g=grp(1.05,1.1,z);g.add(B(.45,.025,.45,pcbMat('#b3261e','#d04a3e','#f8e8e0','L298N','dual H-bridge'),0,0,0));
+  g.add(B(.22,.05,.16,MAT.black,0,.04,-.07));for(let i=0;i<9;i++)g.add(B(.012,.16,.16,MAT.black,-.1+i*.025,.14,-.07));
+  [[-.15,.17],[.15,.17]].forEach(([x,zz])=>{g.add(B(.1,.08,.12,MAT.blueTerm,x,.05,zz));[-.03,.03].forEach(d=>g.add(C(.014,.014,.012,10,MAT.steel,x,.095,zz+d)))});
+  g.add(B(.08,.08,.1,MAT.blueTerm,-.18,.05,-.05));const c1=cap(.035,.09);c1.position.set(.15,.012,-.02);const c2=cap(.035,.09);c2.position.set(.15,.012,-.1);g.add(c1,c2);
+  const pp=pins(6,1,.025);pp.position.set(.02,.012,.17);g.add(pp);g.add(B(.02,.012,.02,led(0xff3020,.8),-.18,.02,.16));
+  [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(([x,zz])=>g.add(C(.015,.015,.07,8,MAT.brass,x,-.045,zz)));PIECE(g)});
+
+/* 9. Raspberry Pi */
+STEP('Raspberry Pi 4 — «мозг»','Обрабатывает снимки камеры, строит маршрут и каждые полсекунды отправляет данные на сервер по Wi‑Fi.',[0,1,0],1.3);
+const fans=[];
+{const g=grp(.22,1.13,.5);g.add(B(.85,.03,.56,pcbMat('#16713f','#2b8f55','#f6f6f0','Raspberry Pi 4 Model B','© 2019 · 4GB'),0,0,0));
+  const hs=new THREE.Group();hs.position.set(-.12,.015,-.02);hs.add(B(.2,.03,.2,MAT.anod,0,.015,0));
+  hs.add(RB(.24,.06,.24,.02,MAT.black,0,.06,0));const fan=new THREE.Group();fan.position.set(0,.095,0);
+  for(let i=0;i<7;i++){const b=B(.09,.004,.035,MAT.plastic,.05,0,0);const h=new THREE.Group();h.rotation.y=i/7*PI*2;b.rotation.x=.4;h.add(b);fan.add(h)}fan.add(C(.03,.03,.012,16,MAT.plastic,0,.003,0),C(.018,.018,.014,16,MAT.lime,0,.006,0));hs.add(fan);fans.push(fan);g.add(hs);
+  g.add(B(.12,.012,.1,MAT.chip,.08,.02,-.03));
+  g.add(B(.17,.16,.14,MAT.steel,.36,.095,.16),B(.17,.16,.14,MAT.steel,.36,.095,-.02),B(.2,.14,.16,MAT.steel,.33,.085,-.19));
+  g.add(B(.02,.04,.1,std(0x2050c0),.45,.12,.16),B(.02,.04,.1,MAT.black,.45,.12,-.02));
+  const gp=pins(20,2,.025);gp.position.set(-.05,.015,-.245);g.add(gp);
+  g.add(B(.09,.035,.06,MAT.steel,-.3,.03,.255),B(.06,.03,.05,MAT.steel,-.12,.03,.255),B(.06,.03,.05,MAT.steel,-.02,.03,.255));
+  g.add(B(.03,.03,.16,MAT.white,.1,.03,.12));
+  g.add(B(.02,.012,.02,led(0xff2a20,.9),-.4,.02,.2),B(.02,.012,.02,led(0x40ff60,1,'blink'),-.4,.02,.15));
+  [[-.38,-.23],[.2,-.23],[-.38,.23],[.2,.23]].forEach(([x,z])=>g.add(C(.018,.018,.08,6,MAT.brass,x,-.055,z)));
+  PIECE(g);anchors.pi=g}
+
+/* 10. ESP32 */
+STEP('ESP32 — нервная система','Быстро опрашивает датчики и крутит моторы, пока Raspberry Pi думает о большом.',[0,1,0],1.3);
+{const g=grp(.22,1.1,-.5);g.add(B(.6,.025,.28,pcbMat('#141414','#2a2a2a','#e8e8e8','ESP32-DevKitC V4','',512,240),0,0,0));
+  const cant=ctex(256,200,(c,w,h)=>{c.fillStyle='#c9ccd0';c.fillRect(0,0,w,h);c.fillStyle='#454a50';c.font='700 26px Onest,Arial';c.fillText('ESP32-WROOM-32E',14,60);c.font='500 18px Onest,Arial';c.fillText('Wi‑Fi + BT · 240 MHz',14,95);c.fillText('FCC ID 2AC7Z',14,125);c.strokeStyle='#454a50';c.lineWidth=3;c.strokeRect(180,140,56,40)});
+  const ms=std(0xd0d3d8,{metalness:.9,roughness:.3});g.add(B(.26,.008,.2,std(0x1a3a8a),.12,.016,0),B(.18,.03,.17,[ms,ms,std(0xffffff,{map:cant,metalness:.6,roughness:.35}),ms,ms,ms],.09,.035,0),B(.07,.004,.19,std(0x2f55b0),.235,.022,0));
+  const p1=pins(15,1,.034);p1.position.set(0,.012,-.12);const p2=pins(15,1,.034);p2.position.set(0,.012,.12);g.add(p1,p2);
+  g.add(B(.06,.025,.06,MAT.steel,-.29,.025,0),B(.03,.02,.03,MAT.black,-.2,.02,-.06),B(.03,.02,.03,MAT.black,-.2,.02,.06),C(.008,.008,.01,10,MAT.white,-.2,.035,-.06),C(.008,.008,.01,10,MAT.white,-.2,.035,.06));
+  g.add(B(.02,.012,.02,led(0xff2a20,.8),-.14,.02,-.06),B(.02,.012,.02,led(0x3a8cff,1,'fast'),-.14,.02,.06));
+  [[-.27,-.11],[.27,-.11],[-.27,.11],[.27,.11]].forEach(([x,z])=>g.add(C(.015,.015,.05,6,MAT.brass,x,-.035,z)));
+  PIECE(g);anchors.esp=g}
+
+/* 11. Провода */
+STEP('Провода и шлейфы','Силовые провода от батареи, жгуты к моторам, шлейф камеры и линия связи Raspberry Pi ↔ ESP32.',[0,1,0],1.4);
+{const g=grp(0,0,0);
+  g.add(tube([[-.1,1.3,.35],[.3,1.4,.4],[.6,1.3,.5],[.86,1.18,.55]],.022,MAT.wireR),tube([[-.1,1.28,-.1],[.3,1.38,-.25],[.6,1.3,-.45],[.86,1.18,-.55]],.022,MAT.wireB));
+  [[1,.75],[-1,.75]].forEach(([s])=>{[[1.55,.72],[-1.55,.72]].forEach(([mx])=>{const z=s*.55,m=mx>0?1:-1;g.add(tube([[1.2,1.16,z+.05*m],[1.3,1.06,s*.8],[mx*.95+.5*(mx<0),.98,s*.88],[mx,.9,s*.52]],.014,MAT.wireR,32),tube([[1.2,1.16,z-.05*m],[1.32,1.05,s*.76],[mx*.95+.5*(mx<0),.96,s*.84],[mx+.06,.88,s*.52]],.014,MAT.wireB,32))})});
+  const jm=[MAT.wireR,MAT.wireB,MAT.wireY,MAT.wireG];jm.forEach((m,i)=>{const z0=-.245,x0=-.2+i*.025;g.add(tube([[x0+.22,1.27,z0+.5],[x0+.15,1.4,.05],[x0+.1,1.27-.0,-.38],[x0+.12,1.2,-.38]],.009,m,32))});
+  jm.forEach((m,i)=>g.add(B(.022,.05,.022,MAT.black,.02+i*.025,1.2,-.38)));
+  g.add(tube([[.32,1.17,.62],[.6,1.35,.65],[.95,1.6,.2],[1.0,2.2,.05],[1.06,2.85,.0]],.016,MAT.ribbon,64));
+  for(let i=0;i<4;i++)g.add(B(.05,.05,.05,MAT.black,.6+i*.08,1.33-i*.02,.48-i*.01));
+  PIECE(g)}
+
+/* 12. Борта */
+STEP('Борта корпуса с вентиляцией','Защищают электронику от брызг при поливе. Прорези выпускают тепло от драйверов.',[0,0,1],1.6);
+const skirtG=geo('skirt',()=>{const s=new THREE.Shape();s.moveTo(-1.62,-.27);s.lineTo(1.62,-.27);s.lineTo(1.62,.2);s.quadraticCurveTo(1.62,.27,1.55,.27);s.lineTo(-1.55,.27);s.quadraticCurveTo(-1.62,.27,-1.62,.2);s.lineTo(-1.62,-.27);
+  for(let i=0;i<8;i++){const h=new THREE.Path(),x=.55+i*.12;h.moveTo(x-.025,-.12);h.lineTo(x-.025,.12);h.absarc(x,.12,.025,PI,0,true);h.lineTo(x+.025,-.12);h.absarc(x,-.12,.025,0,PI,true);s.holes.push(h)}
+  return new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2})});
+const decal=ctex(1024,200,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#0b2a1f';g.font='800 112px Unbounded,Onest,Arial';g.fillText('FarmCare',10,128);g.fillStyle='#4f8f2a';g.font='800 56px Unbounded,Onest,Arial';g.fillText('R1',650,128);g.fillStyle='#53695c';g.font='600 30px Onest,Arial';g.fillText('GREENHOUSE INSPECTION ROBOT',14,180)});
+const decalM=std(0xffffff,{map:decal,transparent:true,roughness:.4,polygonOffset:true,polygonOffsetFactor:-2});
+[1,-1].forEach(sz=>{const g=grp(-.125,1.05,sz*1.15,0,sz>0?0:PI,0);g.add(mk(skirtG,MAT.shell,0,0,0));g.add(B(3.24,.05,.012,MAT.lime,0,-.24,.04));
+  g.add(mk(geo('decalP',()=>new THREE.PlaneGeometry(1.45,.285)),decalM,-.75,.02,.045));
+  [-1.5,-.2,1.5].forEach(x=>[-.18,.18].forEach(y=>{const b=buttonHead(.8);b.position.set(x,y,.04);b.rotation.x=PI/2;g.add(b)}));
+  PIECE(g,[0,.2,sz],1.8)});
+
+/* 13. Нос */
+STEP('Передний модуль: фары и сонар','Две LED-фары для ночного обхода и ультразвуковой дальномер: робот не врежется в ящик в проходе.',[1,.3,0],1.8);
+{const g=grp(1.88,1.32,0);g.add(RB(.74,.56,2.3,.09,MAT.shell,0,0,0));g.add(B(.02,.32,1.0,MAT.shellDark,.37,-.02,0));
+  for(let i=0;i<6;i++)g.add(B(.012,.02,.9,MAT.black,.382,-.14+i*.045,0));
+  [[-1],[1]].forEach(([s])=>{const z=s*.7;g.add(C(.15,.15,.04,40,MAT.shellDark,.37,.02,z,0,0,PI/2),mk(geo('refl',()=>{const c=new THREE.CylinderGeometry(.12,.06,.06,40,1,true);return c}),new THREE.MeshStandardMaterial({color:0xdddddd,metalness:1,roughness:.1,side:THREE.DoubleSide}),.385,.02,z,0,0,PI/2));
+    g.add(C(.04,.04,.02,20,led(0xfff2d8,3.2),.37,.02,z,0,0,PI/2),C(.125,.125,.012,40,MAT.glass,.405,.02,z,0,0,PI/2));const hl=new THREE.Object3D();hl.position.set(.5,.02,z);g.add(hl);glowAt(hl,0xfff6e0,.75,'head')});
+  const us=new THREE.Group();us.position.set(.39,-.02,0);us.add(B(.02,.11,.3,std(0x1e4f9a),0,0,0));[-.08,.08].forEach(z=>{us.add(C(.045,.045,.06,24,MAT.steel,.03,0,z,0,0,PI/2),C(.04,.04,.005,24,MAT.black,.062,0,z,0,0,PI/2))});g.add(us);
+  for(let i=0;i<8;i++)g.add(B(.03,.012,.06,led(0xc4ef4f,1.4,'chase'),.2,.285,-.42+i*.12));
+  g.add(B(.03,.02,2.0,MAT.lime,.36,.22,0));
+  g.add(RB(.16,.16,2.0,.06,MAT.rubber,.44,-.45,0));[-.8,.8].forEach(z=>g.add(B(.12,.12,.06,MAT.aluDark,.33,-.4,z)));
+  PIECE(g,[1,.3,0],2);anchors.lights=g}
+
+/* 14. Корма */
+STEP('Задний модуль: экран и контакты зарядки','Экран показывает заряд и задачу. Медные контакты внизу встают на док-станцию, и робот заряжается сам.',[-1,.3,0],1.8);
+const screenT=ctex(512,256,()=>{});const screenM=std(0x000000,{emissive:0xffffff,emissiveMap:screenT,emissiveIntensity:0,roughness:.2});
+{const g=grp(-2.0,1.32,0);g.add(RB(.5,.56,2.3,.09,MAT.shell,0,0,0));
+  g.add(RB(.03,.3,.62,.02,MAT.black,-.25,.04,0),B(.01,.24,.54,screenM,-.267,.04,0),B(.008,.25,.56,MAT.glass,-.272,.04,0));
+  [-1,1].forEach(s=>{g.add(RB(.03,.06,.36,.02,led(0xff2a1a,1.6,'tail'),-.25,.04,s*.8));const o=new THREE.Object3D();o.position.set(-.3,.04,s*.8);g.add(o);glowAt(o,0xff3020,.55,'tail')});
+  [-.2,.2].forEach(z=>g.add(B(.04,.03,.16,MAT.copper,-.26,-.22,z)));
+  g.add(C(.04,.04,.03,20,MAT.black,-.255,.2,.55,0,0,PI/2),B(.02,.06,.02,MAT.steel,-.28,.22,.55));
+  g.add(RB(.16,.16,2.0,.06,MAT.rubber,-.32,-.45,0));
+  PIECE(g,[-1,.3,0],2);anchors.screen=g}
+
+/* 15. Крышка */
+STEP('Крышка из тонированного акрила','Сквозь неё видна вся электроника: удобно проверять и не стыдно показывать.',[0,1,0],2.2);
+{const g=grp(-.125,1.62,0);g.add(mk(geo('acr',()=>new RoundedBoxGeometry(3.25,.03,2.3,3,.012)),MAT.acrylic));const o=g.children[0];o.renderOrder=2;o.castShadow=false;
+  [[-1.55,-1.05],[1.55,-1.05],[-1.55,1.05],[1.55,1.05],[0,-1.05],[0,1.05]].forEach(([x,z])=>{const b=buttonHead(.9);b.position.set(x,.016,z);g.add(b)});PIECE(g,[0,1,0],2.4)}
+{const g=grp(0,0,0);[[-1.68,-1.05],[1.43,-1.05],[-1.68,1.05],[1.43,1.05],[-.13,-1.05],[-.13,1.05]].forEach(([x,z])=>g.add(C(.04,.04,.57,6,MAT.alu,x,1.32,z)));PIECE(g,[0,1,0],1.2)}
+
+/* 16. Бак и насос */
+STEP('Бак на 2 литра и насос','Точечный полив: робот поливает только пересохшую зону и считает каждый литр.',[0,1,0],1.6);
+let water;
+{const g=grp(-1.0,1.95,-.48);const gl=mk(geo('tank',()=>new RoundedBoxGeometry(.85,.62,.66,4,.07)),MAT.glass);gl.renderOrder=3;gl.castShadow=false;g.add(gl);
+  water=mk(geo('wat',()=>new RoundedBoxGeometry(.8,.42,.61,4,.05)),MAT.water,0,-.08,0);water.renderOrder=1;g.add(water);
+  g.add(C(.11,.11,.08,24,MAT.lime,.2,.34,.12),C(.115,.115,.02,24,MAT.shellDark,.2,.31,.12));
+  for(let i=0;i<4;i++)g.add(B(.004,.004,i%2?.06:.12,MAT.white,.428,-.2+i*.12,-.22));
+  g.add(B(.86,.04,.04,MAT.alu,0,-.33,-.3),B(.86,.04,.04,MAT.alu,0,-.33,.3));
+  const pump=new THREE.Group();pump.position.set(.62,-.15,-.15);pump.add(C(.075,.075,.22,24,MAT.black,0,0,0,0,0,PI/2),C(.04,.04,.06,16,MAT.brass,.14,0,0,0,0,PI/2),C(.077,.077,.03,24,MAT.lime,-.1,0,0,0,0,PI/2));g.add(pump);
+  PIECE(g);anchors.tank=g}
+{const g=grp(0,0,0);g.add(tube([[-.2,1.8,-.63],[.4,1.75,-.75],[1.4,1.7,-.95],[2.2,1.62,-.95],[2.32,1.0,-.9],[2.36,.75,-.9]],.024,MAT.silicone,64));g.add(C(.03,.018,.08,14,MAT.brass,2.36,.7,-.9));PIECE(g,[0,1,0],1.2)}
+
+/* 17. Мачта */
+STEP('Мачта камеры','Поднимает камеру на высоту куста: она смотрит на листья сверху, как агроном.',[0,1,0],2);
+{const g=grp(1.05,1.635,0);g.add(C(.13,.13,.03,32,MAT.aluDark,0,.015,0),C(.045,.045,1.42,24,MAT.alu,0,.72,0),C(.065,.065,.08,24,MAT.anod,0,1.4,0),C(.06,.06,.06,24,MAT.anod,0,.08,0));
+  for(let i=0;i<4;i++){const a=i/4*PI*2+PI/4,b=bolt(.6);b.position.set(Math.cos(a)*.095,.03,Math.sin(a)*.095);g.add(b)}PIECE(g,[0,1,0],2.2)}
+
+/* 18. Камера */
+STEP('Камера 12 Мп с подсветкой','Объектив с кольцом светодиодов: ровный свет на листе днём и ночью. Отсюда снимки идут в нейросеть.',[1,.5,0],1.5);
+const camLeds=[];
+{const g=grp(1.2,2.86,0,0,0,-.32);g.add(RB(.3,.24,.38,.05,MAT.shellDark,0,0,0));g.add(B(.31,.02,.3,MAT.lime,0,.11,0));
+  g.add(C(.1,.1,.04,40,MAT.steel,.16,0,0,0,0,PI/2),C(.088,.09,.06,40,MAT.black,.2,0,0,0,0,PI/2),C(.075,.075,.02,40,MAT.steel,.235,0,0,0,0,PI/2),mk(geo('lensG',()=>new THREE.SphereGeometry(.068,32,16,0,PI*2,0,PI/2.6)),MAT.lens,.235,0,0,0,0,-PI/2));
+  for(let i=0;i<8;i++){const a=i/8*PI*2;g.add(C(.012,.012,.012,10,led(0xf4fbff,2.2,'ring'),.152,Math.sin(a)*.13,Math.cos(a)*.13,0,0,PI/2))}
+  g.add(C(.008,.008,.01,8,led(0xff2a1a,1.5,'blink'),.152,.09,-.15,0,0,PI/2));
+  [-1,1].forEach(s=>g.add(B(.2,.14,.015,MAT.alu,-.08,-.06,s*.2),C(.03,.03,.03,16,MAT.black,-.08,-.06,s*.225,PI/2,0,0)));
+  const o=new THREE.Object3D();o.position.set(.3,0,0);g.add(o);glowAt(o,0xf4fbff,.45,'ring');
+  PIECE(g,[1,.6,0],1.6);anchors.camera=g}
+
+/* 19. Лидар */
+STEP('Лидар 360°','Вращающийся лазерный дальномер строит карту теплицы и видит проход между грядками.',[0,1,0],1.6);
+let lidarHead;
+{const g=grp(1.05,3.08,0);g.add(C(.2,.21,.1,40,MAT.black,0,.05,0),C(.205,.205,.02,40,MAT.alu,0,.1,0));lidarHead=new THREE.Group();lidarHead.position.y=.11;
+  lidarHead.add(C(.19,.19,.15,40,MAT.plastic,0,.075,0),C(.192,.192,.055,40,phys(0x050505,{roughness:0,clearcoat:1}),0,.07,0),C(.17,.19,.04,40,MAT.shellDark,0,.17,0),C(.06,.06,.005,24,MAT.lime,0,.192,0));
+  lidarHead.add(B(.02,.03,.04,led(0xff2010,2,'on'),.19,.07,0));g.add(lidarHead);PIECE(g,[0,1,0],1.8);anchors.lidar=g}
+
+/* 20. Датчики */
+STEP('Датчики воздуха, CO₂ и света','Температура и влажность под защитным экраном, углекислый газ и освещённость — всё, что нужно растениям.',[0,1,0],1.4);
+{const g=grp(-1.25,1.635,.62);g.add(C(.025,.025,.3,12,MAT.alu,0,.15,0));for(let i=0;i<7;i++)g.add(mk(geo('plate'+i,()=>new THREE.CylinderGeometry(.16-i*.004,.18-i*.004,.022,40,1,true)),new THREE.MeshStandardMaterial({color:0xf3f4ef,roughness:.5,side:THREE.DoubleSide}),0,.3+i*.05,0));
+  g.add(C(.17,.17,.02,40,MAT.white,0,.65,0));for(let i=0;i<3;i++){const a=i/3*PI*2;g.add(C(.008,.008,.38,8,MAT.steel,Math.cos(a)*.12,.47,Math.sin(a)*.12))}
+  g.add(B(.06,.01,.06,std(0x7a3fb0),0,.45,0));PIECE(g);anchors.air=g}
+{const g=grp(-.45,1.66,.82);g.add(B(.2,.02,.2,pcbMat('#2b2b2b','#3a3a3a','#e8e8e8','SCD41 CO₂','',256,256),0,0,0),B(.1,.05,.1,MAT.white,0,.035,0),B(.07,.004,.07,std(0xb0b0a8),0,.062,0));PIECE(g)}
+{const g=grp(.0,1.66,.85);g.add(B(.14,.02,.12,pcbMat('#5b2b8a','#7140a0','#eee','BH1750','',256,220),0,0,0),B(.03,.012,.03,MAT.chip,0,.016,0));const d=mk(geo('domeG',()=>new THREE.SphereGeometry(.07,28,14,0,PI*2,0,PI/2)),MAT.dome,0,.01,0);d.castShadow=false;d.renderOrder=3;g.add(d);PIECE(g)}
+
+/* 21. Щуп */
+STEP('Щуп почвы на сервоприводе','Сервопривод опускает ёмкостный щуп в грунт: влажность и температура почвы у каждого куста.',[1,1,0],1.4);
+let armPivot;
+{const g=grp(2.02,1.75,.86);g.add(RB(.4,.2,.2,.02,MAT.black,0,0,0),B(.5,.02,.2,MAT.black,0,-.03,0),C(.05,.05,.04,24,MAT.white,.1,0,.12,PI/2,0,0));
+  armPivot=new THREE.Group();armPivot.position.set(.1,0,.15);armPivot.rotation.z=-.62;
+  const barG=geo('bar',()=>{const s=new THREE.Shape();s.moveTo(0,-.035);s.lineTo(.72,-.035);s.absarc(.72,0,.035,-PI/2,PI/2,false);s.lineTo(0,.035);s.absarc(0,0,.035,PI/2,PI*1.5,false);[0,.36,.72].forEach(x=>{const h=new THREE.Path();h.absarc(x,0,.014,0,PI*2,true);s.holes.push(h)});return new THREE.ExtrudeGeometry(s,{depth:.015,bevelEnabled:false,curveSegments:16})});
+  armPivot.add(mk(barG,MAT.alu,0,0,0),mk(barG,MAT.alu,0,0,.06));armPivot.add(C(.05,.05,.02,6,MAT.white,0,0,.02,PI/2,0,0));
+  const tip=new THREE.Group();tip.position.set(.72,0,.04);tip.rotation.z=.62;
+  const prG=geo('probe',()=>{const s=new THREE.Shape();s.moveTo(-.05,0);s.lineTo(.05,0);s.lineTo(.05,-.48);s.lineTo(0,-.56);s.lineTo(-.05,-.48);s.lineTo(-.05,0);return new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false})});
+  const prT=ctex(128,512,(c,w,h)=>{c.fillStyle='#141414';c.fillRect(0,0,w,h);c.strokeStyle='#e9e9e0';c.lineWidth=3;c.beginPath();c.moveTo(w/2,h*.28);c.lineTo(w/2,h*.85);c.stroke();c.strokeRect(14,14,w-28,h*.18);c.fillStyle='#e9e9e0';c.font='700 18px Arial';c.save();c.translate(w*.78,h*.32);c.rotate(PI/2);c.fillText('CAPACITIVE SOIL v2.0',0,0);c.restore()});
+  prT.repeat.set(10,1.8);prT.offset.set(.5,1);
+  const prM=std(0xffffff,{map:prT,roughness:.45});
+  tip.add(mk(prG,prM,0,-.02,-.006),B(.1,.05,.03,MAT.black,0,-.03,0),B(.04,.025,.02,MAT.white,0,.005,0),B(.03,.012,.016,MAT.chip,0,-.12,.012));armPivot.add(tip);
+  g.add(armPivot);PIECE(g,[1,1,0],1.6);anchors.probe=g}
+
+/* 22. Антенна и аварийная кнопка */
+STEP('Wi‑Fi антенна и аварийная кнопка','Антенна держит связь с сервером, а красная кнопка мгновенно обесточивает моторы, насос и реле.',[0,1,0],1.6);
+{const g=grp(-1.62,1.635,.98);g.add(C(.035,.035,.04,6,MAT.gold,0,.02,0),C(.03,.03,.12,16,MAT.black,0,.1,0),C(.022,.014,.95,12,MAT.black,0,.63,0),S(.02,MAT.black,0,1.1,0));PIECE(g,[0,1,0],2)}
+{const g=grp(.45,1.635,-.82);g.add(RB(.26,.12,.26,.03,MAT.yellow,0,.06,0),C(.08,.08,.06,24,MAT.red,0,.15,0),mk(geo('mush',()=>new THREE.SphereGeometry(.13,32,12,0,PI*2,0,PI/2.4)),MAT.red,0,.16,0));
+  const sl=ctex(256,64,(c,w,h)=>{c.fillStyle='#f2c230';c.fillRect(0,0,w,h);c.fillStyle='#111';c.font='800 40px Arial';c.fillText('STOP',70,46)});g.add(mk(geo('stopP',()=>new THREE.PlaneGeometry(.2,.05)),std(0xffffff,{map:sl}),0,.06,.131));
+  PIECE(g);anchors.estop=g}
+
+/* ---------- сияние, вспышки, платформа ---------- */
+const flashes=[];for(let i=0;i<8;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xd8ff7a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sp.userData.t=9;scene.add(sp);flashes.push(sp)}
+let fi=0;const flash=p=>{const f=flashes[fi++%flashes.length];f.position.copy(p);f.userData.t=0};
+const ground=mk(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.38}),0,0,0,-PI/2,0,0);ground.castShadow=false;scene.add(ground);
+const platform=new THREE.Group();scene.add(platform);
+const ringM=[];[[3.2,3.23],[3.6,3.61],[4.3,4.305]].forEach(([a,b],i)=>{const m=new THREE.MeshBasicMaterial({color:0xc4ef4f,transparent:true,opacity:0,depthWrite:false});ringM.push(m);const r=new THREE.Mesh(new THREE.RingGeometry(a,b,128),m);r.rotation.x=-PI/2;r.position.y=.005+i*.001;platform.add(r)});
+const tick=new THREE.Group();platform.add(tick);for(let i=0;i<72;i++){const a=i/72*PI*2,m=new THREE.Mesh(geo('tk',()=>new THREE.PlaneGeometry(.03,i%6?.12:.3)),ringM[1]);m.rotation.set(-PI/2,0,-a);m.position.set(Math.cos(a)*3.85,.006,Math.sin(a)*3.85);tick.add(m)}
+/* лазерный веер лидара */
+const fanM=new THREE.MeshBasicMaterial({color:0xff3a20,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const laser=new THREE.Mesh(new THREE.CircleGeometry(3.6,8,0,.03),fanM);laser.rotation.x=-PI/2;laser.position.y=.04;lidarHead.add(laser);laser.position.set(0,.07,0);
+
+/* ---------- экран ---------- */
+const sg=screenT.userData.g;let scrT=0;
+function drawScreen(on,t){sg.fillStyle='#04110b';sg.fillRect(0,0,512,256);if(on<.05){screenT.needsUpdate=true;return}
+  sg.globalAlpha=Math.min(1,on*1.4);sg.fillStyle='#c4ef4f';sg.font='800 44px Unbounded,Onest,Arial';sg.fillText('R1',24,62);sg.font='600 24px Onest,Arial';sg.fillStyle='#9fbea8';sg.fillText('ОСМОТР · ЗОНА B2',110,56);
+  const bat=87-Math.floor(t/20)%5;sg.strokeStyle='#c4ef4f';sg.lineWidth=4;sg.strokeRect(24,90,190,60);sg.fillStyle='#c4ef4f';sg.fillRect(214,108,10,24);sg.fillRect(32,98,174*bat/100,44);
+  sg.fillStyle='#eaf5e6';sg.font='800 40px Onest,Arial';sg.fillText(bat+'%',250,138);
+  sg.strokeStyle='#8fd3ff';sg.lineWidth=3;sg.beginPath();for(let x=0;x<470;x+=6){const y=210+Math.sin(x*.05+t*4)*10*Math.sin(x*.013+t)+(x%120<12?-22:0);x?sg.lineTo(24+x,y):sg.moveTo(24,y)}sg.stroke();
+  sg.fillStyle=(Math.floor(t*2)%2)?'#c4ef4f':'#4f8f2a';sg.beginPath();sg.arc(480,44,10,0,7);sg.fill();sg.globalAlpha=1;screenT.needsUpdate=true}
+
+/* ---------- раскладка «разобранного» робота ---------- */
+const all=steps.flatMap(s=>s.pieces);const N=steps.length;const CENTER=new V(0,1.4,0);
+const A0=.075,A1=.85,slot=(A1-A0)/N;
+steps.forEach((s,i)=>{s.st=A0+i*slot;const n=s.pieces.length;s.pieces.forEach((p,j)=>{p.st=s.st+j*(slot*.7/n);p.du=slot*1.05});
+  const c=new V();s.pieces.forEach(p=>c.add(p.tp));s.center=c.divideScalar(n);s.num=i+1});
+let W=1,H=1,aspect=1;
+function heroPose(){return camPoseAt(0)}
+function layoutStarts(){const {pos,look}=heroPose();const fwd=look.clone().sub(pos).normalize(),right=new V().crossVectors(fwd,new V(0,1,0)).normalize(),up=new V().crossVectors(right,fwd);
+  const dist=pos.distanceTo(look),hy=Math.tan(camera.fov*PI/360)*dist,hx=hy*aspect;ps=97;
+  all.forEach((p,i)=>{let x=0,y=0;for(let k=0;k<40;k++){x=(pr()*2-1)*.95;y=(pr()*2-1)*.9;const ex=aspect<1?.75:.6,ey=aspect<1?.42:.56;if((x/ex)**2+(y/ey)**2>1)break}
+    p.sp.copy(look).addScaledVector(right,x*hx).addScaledVector(up,y*hy).addScaledVector(fwd,(pr()-.5)*6);
+    p.sq.setFromEuler(new THREE.Euler(pr()*6.3,pr()*6.3,pr()*6.3));p.ax=new V(pr()-.5,pr()-.5,pr()-.5).normalize()})}
+
+/* ---------- камера ---------- */
+const lookCur=new V(0,1.4,0),camCur=new V(0,4,26);let offX=0,offY=0;
+function camPoseAt(P,t=0,focus){const h=ease(clamp(P/.09)),fin=clamp((P-.84)/.1);
+  const az=-.75+h*.25+clamp((P-A0)/(A1-A0))*1.7+fin*.35+(RM?0:Math.sin(t*.13)*.05),el=.2+h*.16-fin*.04;
+  const dist=(aspect<1?(38-h*15):(28-h*13))-fin*(aspect<1?2:1.5);
+  const look=CENTER.clone();if(focus&&h>.5&&fin<1)look.lerp(focus,.32*(1-fin));look.y+=(1-h)*.2;
+  const pos=new V(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)).multiplyScalar(dist).add(look);return{pos,look,h,fin}}
+const controls=new OrbitControls(camera,cv);controls.enabled=false;controls.enableZoom=false;controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minPolarAngle=.25;controls.maxPolarAngle=1.48;controls.autoRotateSpeed=.7;controls.rotateSpeed=.7;
+let lastTouch=0;controls.addEventListener('start',()=>{controls.autoRotate=false;lastTouch=performance.now();$('#rhint')?.classList.add('gone')});controls.addEventListener('end',()=>lastTouch=performance.now());
+
+/* ---------- DOM-слои ---------- */
+const capEl=$('#cap'),capN=$('#capN'),capH=$('#capH'),capP=$('#capP'),capBar=$('#capBar'),lead=$('#lead'),leadL=$('#leadL'),leadC=$('#leadC'),fin=$('#fin'),hots=$('#hots'),hcard=$('#hcard'),hero=$('#heroIn');
+$('#capT').textContent=String(N).padStart(2,'0');
+const HOT=[['camera','Камера 12 Мп','Снимает листья с подсветкой. Нейросеть ищет пятна и даёт вероятность, а не диагноз: решение за агрономом.'],
+  ['lidar','Лидар 360°','Сканирует пространство 10 раз в секунду, строит карту и видит препятствия в проходе.'],
+  ['probe','Щуп почвы','Ёмкостный датчик влажности и термометр почвы опускаются сервоприводом у каждого куста.'],
+  ['tank','Бак и насос','2 литра воды на точечный полив. Лимит на одну зону не даёт залить грядку.'],
+  ['pi','Raspberry Pi 4','Маршрут, камера и связь с Django-сервером. Без интернета копит данные и досылает позже.'],
+  ['esp','ESP32','Опрос датчиков, ШИМ на моторы, реле насоса. Работает в реальном времени.'],
+  ['battery','Аккумулятор 111 Вт·ч','Около 4 часов работы. Ниже 28 % робот сам едет на док-станцию.'],
+  ['air','Датчики воздуха','Температура и влажность под защитным экраном от солнца, рядом CO₂ и освещённость.'],
+  ['estop','Аварийная кнопка','Физически разрывает питание моторов, насоса и реле. Никакая команда с сервера её не отменит.'],
+  ['wheel','Колёса и моторы','Четыре мотор-редуктора с энкодерами, разворот на месте в проходе 60 см.']];
+hots.innerHTML=HOT.map(([k,t],i)=>`<button class="hot" data-k="${k}" aria-label="${t}"><i></i><span>${t}</span></button>`).join('');
+const hotEls=$$('.hot');let openHot=null;
+hotEls.forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();const [k,t,d]=HOT[i];if(openHot===k){openHot=null;hcard.hidden=true;return}openHot=k;hcard.innerHTML=`<b>${t}</b><p>${d}</p>`;hcard.hidden=false;hotEls.forEach(x=>x.classList.toggle('on',x===b))}));
+document.addEventListener('click',e=>{if(openHot&&!e.target.closest('.hot,.hcard')){openHot=null;hcard.hidden=true;hotEls.forEach(x=>x.classList.remove('on'))}});
+let interact=false;const spinBtn=$('#spin');
+spinBtn?.addEventListener('click',()=>{interact=!interact;sticky.classList.toggle('interact',interact);spinBtn.textContent=interact?'Готово':'Покрутить 360°'});
+const zoomBy=f=>{const d=camera.position.clone().sub(controls.target);const l=clamp(d.length()*f,7,22);camera.position.copy(controls.target).add(d.setLength(l))};
+$('#zin')?.addEventListener('click',()=>zoomBy(.85));$('#zout')?.addEventListener('click',()=>zoomBy(1.18));
+
+/* ---------- размер и прогресс ---------- */
+function resize(){W=sticky.clientWidth;H=sticky.clientHeight;aspect=W/H;renderer.setSize(W,H,false);camera.aspect=aspect;camera.fov=aspect<1?34:30;camera.updateProjectionMatrix();layoutStarts()}
+new ResizeObserver(resize).observe(sticky);resize();
+const prog=()=>{const r=stage.getBoundingClientRect(),vh=innerHeight;return clamp(-r.top/(r.height-vh))};
+let Ps=prog(),vis=true,orbit=false;
+new IntersectionObserver(e=>vis=e[0].isIntersecting,{rootMargin:'100px'}).observe(stage);
+
+/* ---------- кадр ---------- */
+const tmpQ=new Q(),tmpV=new V(),tmpV2=new V(),ctrl=new V();let last=performance.now(),time=0,armT=0,lastStep=-1;
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeO=t=>1-Math.pow(1-t,3);
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||document.hidden)return;time+=dt;
+  const P=prog();Ps+=(P-Ps)*Math.min(1,dt*(RM?30:7));if(Math.abs(P-Ps)<1e-4)Ps=P;
+  /* детали */
+  let active=null;
+  for(const s of steps){if(Ps>=s.st-.002)active=s;
+    for(const p of s.pieces){const k=clamp((Ps-p.st)/p.du);const o=p.obj;
+      if(k>=1){o.position.copy(p.tp);o.quaternion.copy(p.tq);if(p.p<1&&p.p>=0&&!RM)flash(o.getWorldPosition(tmpV))}
+      else{const A=tmpV2.copy(p.tp).addScaledVector(p.ap,p.dist);const fl=RM?0:(1-k);
+        if(k<.8){const e=easeIO(k/.8);ctrl.copy(p.sp).lerp(A,.5);ctrl.y+=1.5*(1-Math.abs(.5-e)*2)*(k>0?1:0);
+          o.position.copy(p.sp).multiplyScalar((1-e)*(1-e)).addScaledVector(ctrl,2*e*(1-e)).addScaledVector(A,e*e)}
+        else{const f=easeO((k-.8)/.2);o.position.copy(A).lerp(p.tp,f)}
+        o.position.y+=Math.sin(time*.7+p.seed*20)*.22*fl;o.position.x+=Math.cos(time*.5+p.seed*13)*.12*fl;
+        tmpQ.setFromAxisAngle(p.ax,(time*.25+p.seed*6)*fl);o.quaternion.copy(p.sq).multiply(tmpQ).slerp(p.tq,easeO(Math.min(1,k/.9)))}
+      p.p=k}}
+  /* подпись шага */
+  const fin_=clamp((Ps-.86)/.05);
+  if(active&&Ps<.875){const i=active.num;if(i!==lastStep){lastStep=i;capN.textContent=String(i).padStart(2,'0');capH.textContent=active.title;capP.textContent=active.text;capEl.classList.remove('pop');void capEl.offsetWidth;capEl.classList.add('pop')}
+    capBar.style.transform=`scaleX(${clamp((Ps-A0)/(A1-A0))})`;capEl.classList.add('show')}else{capEl.classList.remove('show');lastStep=Ps<A0?-1:lastStep}
+  if(hero)hero.style.opacity=1-clamp(Ps/.05);
+  /* камера */
+  const pose=camPoseAt(Ps,time,active?active.center:null);
+  const wantOrbit=Ps>.93;
+  if(wantOrbit&&!orbit){orbit=true;controls.target.copy(lookCur);controls.enabled=true;controls.autoRotate=!RM;sticky.classList.add('orbiting')}
+  if(!wantOrbit&&orbit){orbit=false;controls.enabled=false;controls.autoRotate=false;sticky.classList.remove('orbiting','interact');interact=false;if(spinBtn)spinBtn.textContent='Покрутить 360°';hcard.hidden=true;openHot=null}
+  if(orbit){if(!controls.autoRotate&&!RM&&performance.now()-lastTouch>5000)controls.autoRotate=true;controls.update();lookCur.copy(controls.target);camCur.copy(camera.position)}
+  else{const kk=Math.min(1,dt*4);camCur.lerp(pose.pos,kk);lookCur.lerp(pose.look,kk);camera.position.copy(camCur);camera.lookAt(lookCur)}
+  /* смещение кадра: робот правее подписи на широком экране */
+  const wide=aspect>1.15;const tx=wide?-W*.13*pose.h:0,ty=wide?0:H*.12*pose.h*(1-pose.fin*.4);offX+=(tx-offX)*Math.min(1,dt*4);offY+=(ty-offY)*Math.min(1,dt*4);
+  camera.setViewOffset(W,H,offX,offY,W,H);
+  /* оживление */
+  const on=clamp((Ps-.84)/.05);fin.classList.toggle('show',Ps>.9);sticky.classList.toggle('done',Ps>.9);
+  for(const m of leds){const u=m.userData;let v=u.base;
+    if(u.kind==='blink')v*=(Math.sin(time*5+u.base*3)>.2?1:.1);else if(u.kind==='fast')v*=(Math.sin(time*17)>0?1:.15);
+    else if(u.kind==='chase'){v*=.25+.75*Math.max(0,Math.sin(time*4-m.id*.9))}else if(u.kind==='ring'){v*=.7+.3*Math.sin(time*2)}
+    const pre=(u.kind==='blink'||u.kind==='fast')?.8:0;m.emissiveIntensity=v*Math.max(on,pre)}
+  for(const g of glows){const k=g.userData.kind;g.material.opacity=on*(k==='ring'?.55+.2*Math.sin(time*2):k==='tail'?.6:.85)}
+  if(on>.01&&(time-scrT>.12)){scrT=time;drawScreen(on,time)}else if(on<=.01&&scrT>=0){scrT=-1;drawScreen(0,0)}
+  screenM.emissiveIntensity=on*1.1;
+  lidarHead.rotation.y+=dt*(1.2+on*9);fanM.opacity=on*(.5+.2*Math.sin(time*7));
+  fans.forEach(f=>f.rotation.y+=dt*(6+on*30));
+  wheels.forEach((w,i)=>w.rotation.z-=dt*on*Math.sin(time*.4)*.6);
+  armT+=dt*on;const dip=on?Math.max(0,Math.sin(armT*.9))**6:0;armPivot.rotation.z=-.62-dip*.5;
+  if(water){water.position.y=-.08+Math.sin(time*2.1)*.004;water.rotation.z=Math.sin(time*1.6)*.012*(1+on)}
+  ringM.forEach((m,i)=>m.opacity=(.06+.12*clamp((Ps-A0)/(A1-A0)))*(i===1?1.4:1)+on*.15);tick.rotation.y+=dt*.05;
+  for(const f of flashes){f.userData.t+=dt;const t=f.userData.t;f.material.opacity=t<.5?(1-t/.5)*.9:0;f.scale.setScalar(.4+t*3)}
+  /* линия-выноска и точки модулей */
+  if(active&&capEl.classList.contains('show')&&wide){const v=active.pieces[0].obj.getWorldPosition(tmpV).project(camera);const sx=(v.x+1)/2*W,sy=(1-v.y)/2*H;const r=capEl.getBoundingClientRect(),sr=sticky.getBoundingClientRect();
+    const x1=r.right-sr.left+10,y1=r.top-sr.top+28;leadL.setAttribute('x1',x1);leadL.setAttribute('y1',y1);leadL.setAttribute('x2',sx);leadL.setAttribute('y2',sy);leadC.setAttribute('cx',sx);leadC.setAttribute('cy',sy);lead.style.opacity=clamp(1-Math.abs(active.pieces[0].p-.9)*1.2)>0?1:.0}
+  else lead.style.opacity=0;
+  if(Ps>.9){const cd=camera.getWorldDirection(tmpV2).clone();hotEls.forEach((b,i)=>{const o=anchors[HOT[i][0]];if(!o)return;const wp=o.getWorldPosition(new V());wp.y+=.12;const toC=camera.position.clone().sub(wp).normalize();const nrm=wp.clone().sub(CENTER).setY(0).normalize();
+      const facing=nrm.dot(toC.setY(0).normalize())>-.25||HOT[i][0]==='lidar'||HOT[i][0]==='camera';const v=wp.project(camera);const x=(v.x+1)/2*W,y=(1-v.y)/2*H;
+      b.style.transform=`translate(${x}px,${y}px)`;b.classList.toggle('hide',!facing);if(openHot===HOT[i][0]&&!coarse){hcard.style.transform=`translate(${Math.min(W-300,x+20)}px,${Math.max(70,y-30)}px)`}})}
+  renderer.render(scene,camera)}
+requestAnimationFrame(frame);
+}
+
+/* ================= Живой сканер листьев ================= */
+function initLeaf(){
+const box=$('#leafbox'),cv=$('#leafgl'),boxesEl=$('#boxes');if(!box)return;
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});if(!renderer.getContext())throw 0}catch(e){box.classList.add('nogl');return}
+const dpr=Math.min(devicePixelRatio,matchMedia('(max-width:760px)').matches?1.5:1.75);renderer.setPixelRatio(dpr);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const PI=Math.PI,V=THREE.Vector3;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,1,.1,60);camera.position.set(0,0,10);
+scene.add(new THREE.HemisphereLight(0xeafff0,0x0b2a1f,.8));const kl=new THREE.DirectionalLight(0xfff1dc,1.6);kl.position.set(-3,4,6);scene.add(kl);
+
+const VS=`uniform float uT,uW,uL,uCurl,uDroop,uWind,uPhase,uGust;varying vec2 vUv;varying vec3 vN,vWP;
+vec3 leafPos(vec2 uv){float cx=(uv.x-.5)*2.,v=uv.y;float x=cx*uW*.5,y=v*uL;
+ float z=uCurl*cx*cx*uW*.22-uDroop*v*v*uL*.3;
+ z+=sin(uT*1.6+uPhase+v*2.4)*uWind*v*v*(1.+uGust);
+ z+=sin(uT*3.3+uPhase*1.7+cx*3.)*uWind*.35*abs(cx)*v*(1.+uGust*1.5);
+ z+=.012*sin(v*23.+cx*5.+uPhase)*abs(cx)*min(uW,1.4);return vec3(x,y,z);}
+void main(){vUv=uv;vec3 p=leafPos(uv);float e=.004;vec3 px=leafPos(uv+vec2(e,0.))-leafPos(uv-vec2(e,0.));vec3 py=leafPos(uv+vec2(0.,e))-leafPos(uv-vec2(0.,e));
+ vN=normalize(mat3(modelMatrix)*normalize(cross(px,py)));vec4 wp=modelMatrix*vec4(p,1.);vWP=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`;
+const FS=`uniform float uT,uW,uL,uShape,uSeed,uScan,uLens,uLensR,uDim,uType,uCount;uniform vec2 uMouse;uniform vec4 uSpots[6];uniform vec3 uLight;
+varying vec2 vUv;varying vec3 vN,vWP;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.03;a*=.5;}return s;}
+vec2 cell(vec2 p){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h21(i+g),h21(i+g+17.));vec2 r=g+o-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return vec2(sqrt(d1),sqrt(d2));}
+float line(float d,float w){return 1.-smoothstep(w*.45,w,d);}
+void main(){vec2 uv=vUv;float cx=(uv.x-.5)*2.,v=uv.y;float X=cx*uW*.5,Y=v*uL;
+ float inside,ed,vein=0.;float aa=fwidth(cx)*1.3;
+ if(uShape<.5){
+  float hw=pow(sin(3.14159*pow(clamp(v,0.,1.),.72)),.85)*(1.-.22*v);hw*=(cx<0.?1.-.14*(1.-v)*(1.-v):1.);
+  float lob=.05*sin(v*9.+uSeed*7.)+.03*sin(v*17.+uSeed*3.);float saw=abs(fract(v*15.+uSeed+(cx<0.?.5:0.))-.5)*2.;
+  float edge=hw*(.97+lob)-.075*pow(saw,1.6)*smoothstep(.04,.25,v)*smoothstep(1.,.86,v);float d=edge-abs(cx);
+  inside=smoothstep(-aa,aa,d);ed=clamp(d/max(edge,.001),0.,1.);
+  float wm=.03*(1.-v*.7);float mid=line(abs(X),wm)*step(0.,v);
+  float s=Y-abs(X)*1.05+abs(X)*abs(X)*.6;float sp=uL/8.5;float lv=abs(fract(s/sp+uSeed)-.5)*sp;
+  float lat=line(lv,.016*(1.-abs(cx)/max(edge,.01)))*smoothstep(.0,.25,ed+.05)*step(.05,v)*step(abs(X),edge*uW*.5);
+  vec2 c=cell(vec2(X,Y)*26.+uSeed*9.);float net=line(c.y-c.x,.09)*.5;
+  vein=max(max(mid,lat*.85),net*smoothstep(0.,.12,ed));
+ }else{
+  vec2 P=vec2(X,Y)-vec2(0.,.36*uL);float r=length(P)/uL,th=atan(P.x,P.y);
+  float R=.3;float tk[5];tk[0]=0.;tk[1]=1.22;tk[2]=-1.22;tk[3]=2.4;tk[4]=-2.4;float lmax=0.;float best=9.;float ba=0.;
+  for(int k=0;k<5;k++){float a=th-tk[k];a=atan(sin(a),cos(a));float sz=k==0?.38:k<3?.34:.26;lmax=max(lmax,exp(-pow(a/.5,2.))*sz/.38);if(abs(a)<abs(best)){best=a;ba=a;}}
+  R+=.36*lmax;R-=.26*exp(-pow((abs(th)-3.14159)/.38,2.));R-=.014*abs(fract(th*15.+uSeed)-.5)*2.;R-=.03*fbm(vec2(th*3.,uSeed))*r;
+  float d=R-r;float aa2=fwidth(r)*1.3;inside=smoothstep(-aa2,aa2,d);ed=clamp(d/R,0.,1.);
+  for(int k=0;k<5;k++){float a=th-tk[k];a=atan(sin(a),cos(a));if(cos(a)>0.){float pd=abs(sin(a))*r*uL;vein=max(vein,line(pd,.045*(1.-r/max(R,.01))+.008)*(k==0?1.:.9));}}
+  float along=r*cos(ba)*uL,across=r*sin(ba)*uL;float s=along-abs(across)*.9;float sp=uL*.075;float lv=abs(fract(s/sp+uSeed)-.5)*sp;
+  vein=max(vein,line(lv,.012)*smoothstep(.0,.2,ed)*step(.05,r)*.75);
+  vec2 c=cell(vec2(X,Y)*14.+uSeed*9.);vein=max(vein,line(c.y-c.x,.07)*.22*smoothstep(0.,.1,ed));
+ }
+ if(inside<.02)discard;
+ float n1=fbm(uv*vec2(7.,10.)+uSeed*3.),n2=fbm(uv*40.+uSeed);
+ vec3 col=uShape<.5?mix(vec3(.035,.13,.018),vec3(.075,.22,.03),n1):mix(vec3(.025,.1,.012),vec3(.06,.17,.022),n1);
+ col*=.82+.18*ed+.08*(n2-.5);col=mix(col,col*vec3(1.7,1.55,.85)+vec3(.035,.05,0.),vein*(uShape<.5?.75:.6));
+ /* болезнь */
+ float dm=0.,nec=0.;
+ for(int i=0;i<6;i++){if(float(i)>=uCount)break;vec4 S=uSpots[i];vec2 dp=vec2((uv.x-S.x)*uW,(uv.y-S.y)*uL);float d=length(dp)/max(S.z,.001);d+=(fbm(uv*16.+float(i)*7.3)-.5)*.55;
+  if(uType<.5){float n=smoothstep(.72,.5,d),soak=smoothstep(1.,.72,d)*(1.-n),halo=smoothstep(1.5,.95,d)*(1.-n-soak);
+   vec3 nc=mix(vec3(.16,.11,.05),vec3(.3,.22,.09),fbm(uv*50.+float(i)))*(.8+.2*sin(d*28.));
+   col=mix(col,vec3(.42,.46,.08)*(.8+.3*n2),halo*.8);col=mix(col,vec3(.17,.2,.09),soak*.85);col=mix(col,nc,n);nec=max(nec,n);dm=max(dm,smoothstep(1.5,.6,d));}
+  else{float pch=smoothstep(1.1,.55,d);float pw=smoothstep(.38,.72,fbm(uv*70.+float(i)*3.)+.25*pch);float yel=smoothstep(1.5,.9,d);
+   col=mix(col,col*vec3(1.35,1.3,.55),yel*.55);col=mix(col,vec3(.9,.92,.86)*(.85+.25*n2),pch*(.45+.55*pw));nec=max(nec,pch*.5);dm=max(dm,smoothstep(1.4,.6,d));}}
+ /* свет */
+ vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 Vd=normalize(cameraPosition-vWP),L=normalize(uLight);
+ N=normalize(N+vec3((n2-.5)*.08,(vn(uv*40.+3.)-.5)*.08,0.));
+ float df=clamp((dot(N,L)+.25)/1.25,0.,1.),tr=max(dot(-N,L),0.);vec3 H=normalize(L+Vd);
+ float sp=(pow(max(dot(N,H),0.),110.)*.16+pow(max(dot(N,H),0.),24.)*.012)*(.4+.6*n2);float fr=pow(1.-max(dot(N,Vd),0.),3.);
+ vec3 amb=mix(vec3(.04,.07,.05),vec3(.24,.32,.27),N.y*.5+.5);
+ vec3 c=col*(amb+df*vec3(1.15,1.08,.95)*1.05)+col*vec3(1.5,2.2,.45)*tr*(1.-vein*.65)*(1.-nec)*.75+sp*vec3(1.,1.,.94)*(1.-nec)*.8+fr*vec3(.05,.09,.05);
+ /* сканер */
+ float sy=gl_FragCoord.y;float band=exp(-pow((sy-uScan)/(7.*${dpr.toFixed(2)}),2.));float scanned=step(uScan,sy)*step(1.,uScan);
+ vec3 lime=vec3(.77,.94,.31);
+ c+=lime*vein*.16*scanned*(.5+.5*sin(uT*3.+Y*8.));float rim=smoothstep(.3,.5,dm)*(1.-smoothstep(.5,.75,dm));c=mix(c,vec3(1.,.36,.23),rim*scanned*.85);
+ c+=lime*band*(.35+vein*1.6+dm*1.5);
+ /* линза */
+ float ld=length(gl_FragCoord.xy-uMouse)/uLensR;if(uLens>.01&&ld<1.){float hl=clamp(1.-dm*1.1-(1.-inside),0.,1.);vec3 ramp=hl>.5?mix(vec3(1.,.8,.15),vec3(.25,.85,.3),hl*2.-1.):mix(vec3(.95,.2,.12),vec3(1.,.8,.15),hl*2.);
+  c=mix(c,ramp*ramp*(.45+.55*df)+vein*.06,uLens*.92);}
+ c+=lime*uLens*smoothstep(.04,0.,abs(ld-1.))*1.5;
+ c*=uDim;gl_FragColor=vec4(c,inside);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+
+const geoL=new THREE.PlaneGeometry(1,1,64,96);
+const mouse=new THREE.Vector2(-999,-999);let lensT=0,lens=0,gust=0;
+function leafMesh(o){const u={uT:{value:0},uW:{value:o.W},uL:{value:o.L},uCurl:{value:o.curl??.35},uDroop:{value:o.droop??.25},uWind:{value:o.wind??.06},uPhase:{value:o.phase??0},uGust:{value:0},
+  uShape:{value:o.shape||0},uSeed:{value:o.seed??Math.random()},uScan:{value:0},uLens:{value:0},uLensR:{value:70*dpr},uMouse:{value:mouse},uDim:{value:o.dim??1},uType:{value:o.type||0},uCount:{value:0},
+  uSpots:{value:[0,0,0,0,0,0].map(()=>new THREE.Vector4())},uLight:{value:new V(-.4,.6,.7)}};
+  const m=new THREE.Mesh(geoL,new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,alphaToCoverage:true,extensions:{derivatives:true}}));
+  m.frustumCulled=false;m.userData={o,u,spots:(o.spots||[]).map(s=>({...s}))};return m}
+/* смещение точки листа в JS (повтор вершинного шейдера) */
+function leafPos(m,uu,vv,t){const u=m.userData.u,W=u.uW.value,L=u.uL.value,cx=(uu-.5)*2,ph=u.uPhase.value,wi=u.uWind.value,g=u.uGust.value;
+  let z=u.uCurl.value*cx*cx*W*.22-u.uDroop.value*vv*vv*L*.3;z+=Math.sin(t*1.6+ph+vv*2.4)*wi*vv*vv*(1+g);z+=Math.sin(t*3.3+ph*1.7+cx*3)*wi*.35*Math.abs(cx)*vv*(1+g*1.5);z+=.012*Math.sin(vv*23+cx*5+ph)*Math.abs(cx)*Math.min(W,1.4);
+  return new V(cx*W*.5,vv*L,z).applyMatrix4(m.matrixWorld)}
+
+const stemM=new THREE.MeshStandardMaterial({color:0x4d7a2a,roughness:.55});const hairM=new THREE.MeshStandardMaterial({color:0xcfe8b8,roughness:.6,transparent:true,opacity:.7});
+function stem(pts,r){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new V(...p)));const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,80,r,10,false),stemM));
+  const hairs=new THREE.InstancedMesh(new THREE.ConeGeometry(.006,.09,4),hairM,260);const d=new THREE.Object3D();for(let i=0;i<260;i++){const t=Math.random(),p=curve.getPointAt(t),tg=curve.getTangentAt(t);const a=Math.random()*PI*2;const nrm=new V(0,0,1).cross(tg).normalize().applyAxisAngle(tg,a);
+    d.position.copy(p).addScaledVector(nrm,r);d.quaternion.setFromUnitVectors(new V(0,1,0),nrm.clone().lerp(tg,.35).normalize());d.updateMatrix();hairs.setMatrixAt(i,d.matrix)}g.add(hairs);g.userData.curve=curve;return g}
+
+/* ---------- режимы ---------- */
+const MODES=[
+ {id:'blight',name:'Томат',dis:'Фитофтороз',type:0,conf:[.87,.74,.69,.58],hint:'Тёмные пятна с маслянистым краем и светлым ореолом'},
+ {id:'mildew',name:'Огурец',dis:'Мучнистая роса',type:1,conf:[.81,.77,.63],hint:'Белый порошистый налёт поверх листа'},
+ {id:'healthy',name:'Томат',dis:'',type:0,conf:[],hint:'Ровный цвет, чистые прожилки'}];
+let root=null,leaves=[],mode=0,cyc=0,t=0,born=0;
+function buildMode(i){mode=i;if(root){scene.remove(root);root.traverse(o=>{if(o.geometry&&o.geometry!==geoL)o.geometry.dispose()})}root=new THREE.Group();scene.add(root);leaves=[];born=t;const M=MODES[i];
+  if(M.id==='mildew'){
+    const st=stem([[.2,-4.2,-.4],[.1,-2.8,-.1],[0,-1.4,.05]],.07);root.add(st);
+    const lf=leafMesh({shape:1,W:4.6,L:4.6,curl:.18,droop:.12,wind:.08,phase:1.3,seed:.37,type:1,spots:[{u:.38,v:.62,r:.32},{u:.63,v:.47,r:.26},{u:.5,v:.8,r:.2},{u:.25,v:.42,r:.18}]});
+    lf.position.set(0,-1.75,0);lf.rotation.set(-.25,.15,0);root.add(lf);leaves.push(lf);
+    const back=leafMesh({shape:1,W:3.4,L:3.4,curl:.2,droop:.2,wind:.1,phase:3.1,seed:.81,dim:.42});back.position.set(2.6,-2.7,-2.2);back.rotation.set(-.6,-.5,-.5);root.add(back);
+    const tp=[];for(let k=0;k<70;k++){const a=k*.32,r=.12*(1-k/90);tp.push([-2.2+Math.cos(a)*r+k*.012,-2.2+k*.03+Math.sin(a)*r*.4,.6+Math.sin(a)*r])}root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp.map(p=>new V(...p))),200,.018,6,false),stemM));
+  }else{
+    const sick=M.id==='blight';
+    const st=stem([[-3.6,-4.6,-.4],[-2.4,-2.6,-.25],[-1.1,-.7,-.2],[.1,.9,-.25],[.9,1.9,-.35]],.07);root.add(st);const cu=st.userData.curve;
+    const spec=[[.985,0,2.7,1.6],[.74,1,2.2,1.3],[.74,-1,2.25,1.32],[.46,1,1.95,1.15],[.46,-1,1.85,1.1],[.6,1,.75,.45],[.6,-1,.7,.42],[.2,1,1.5,.9],[.2,-1,1.55,.92]];
+    const spots=sick?[[{u:.6,v:.5,r:.38}],[{u:.42,v:.6,r:.28}],[],[{u:.6,v:.42,r:.2}],[],[],[],[{u:.5,v:.55,r:.2}],[]]:spec.map(()=>[]);
+    spec.forEach(([tt,side,L,W],k)=>{const p=cu.getPointAt(Math.min(tt,.995)),tg=cu.getTangentAt(Math.min(tt,.995));const lf=leafMesh({shape:0,L,W,curl:.38,droop:.28,wind:.07,phase:k*1.7,seed:k*.137+.05,type:0,spots:spots[k]});
+      lf.position.copy(p);lf.position.z+=.08;const base=Math.atan2(tg.y,tg.x)-PI/2;lf.rotation.set(-.3+(k%3)*.08,side*.3,base+(side?side*-1.2:-.05));root.add(lf);leaves.push(lf)});
+    const back=leafMesh({shape:0,L:2.2,W:1.3,curl:.3,droop:.3,wind:.1,phase:2.2,seed:.9,dim:.4});back.position.set(2.3,-3,-2.6);back.rotation.set(-.4,-.4,.6);root.add(back);
+    const back2=leafMesh({shape:0,L:1.8,W:1.05,curl:.3,droop:.3,wind:.1,phase:4.2,seed:.6,dim:.35});back2.position.set(-3.4,1,-3);back2.rotation.set(-.4,.4,-.9);root.add(back2);
+  }
+  root.position.set(0,0,0);root.rotation.set(0,0,M.id==='mildew'?0:.32);fit();resetScan();renderList()}
+
+/* ---------- скан ---------- */
+const ui={bar:$('#sbar'),pct:$('#spct'),list:$('#slist'),stat:$('#sstat'),frame:$('#sframe'),scanline:$('#scanline')};
+let scanP=0,phase='scan',phT=0,found=new Set(),review={},frameN=412;
+const boxEls={};function resetScan(){scanP=0;phase='scan';phT=0;found=new Set();boxesEl.innerHTML='';for(const k in boxEls)delete boxEls[k];frameN++}
+function allSpots(){const r=[];leaves.forEach((lf,li)=>lf.userData.spots.forEach((s,si)=>r.push({lf,s,key:li+'-'+si})));return r}
+function renderList(){const M=MODES[mode];const sp=allSpots();
+  if(!M.dis){ui.list.innerHTML=`<li class="ok"><b>Признаков болезни не найдено</b><span>Лист здоров · уверенность 96 %</span></li>`;return}
+  ui.list.innerHTML=sp.map((x,i)=>{const c=M.conf[i]??.6;const st=review[M.id+x.key];return`<li data-k="${x.key}" class="${found.has(x.key)?'':'wait'}"><div><b>${M.dis}?</b><span>Очаг ${i+1} · уверенность <em>${Math.round(c*100)} %</em></span><i class="cb"><i style="width:${c*100}%"></i></i></div>
+    <div class="rv">${st?`<small class="${st}">${st==='yes'?'Подтверждено агрономом':'Отклонено агрономом'}</small>`:`<button data-a="yes">Подтвердить</button><button data-a="no">Отклонить</button>`}</div></li>`}).join('')}
+ui.list.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const k=b.closest('li').dataset.k;review[MODES[mode].id+k]=b.dataset.a;renderList()});
+$$('#lmode button').forEach(b=>b.addEventListener('click',()=>{$$('#lmode button').forEach(x=>x.setAttribute('aria-pressed',x===b));buildMode(+b.dataset.m)}));
+const rescan=$('#rescan');rescan?.addEventListener('click',()=>{resetScan();renderList()});
+
+/* ---------- ввод ---------- */
+let lastM=null;
+box.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left),y=(e.clientY-r.top);mouse.set(x*dpr,(r.height-y)*dpr);lensT=1;if(lastM){gust=Math.min(1.5,gust+Math.hypot(x-lastM[0],y-lastM[1])*.004)}lastM=[x,y]});
+box.addEventListener('pointerleave',()=>{lensT=0;lastM=null});box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){lensT=1;setTimeout(()=>lensT=0,2200)}});
+
+/* ---------- размер и цикл ---------- */
+let W=1,H=1,vis=false;
+function fit(){if(!leaves.length)return;root.updateMatrixWorld(true);const bb=new THREE.Box3();leaves.forEach(lf=>{for(const u of [0,.5,1])for(const v of [0,.5,1])bb.expandByPoint(leafPos(lf,u,v,0))});
+  const c=bb.getCenter(new V()),s=bb.getSize(new V());const tf=Math.tan(camera.fov*PI/360);const d=Math.max(s.y/2/tf,s.x/2/(tf*camera.aspect))*(mode===1?1.4:1.02);camera.position.set(c.x,c.y,c.z+d);camera.lookAt(c.x,c.y,c.z)}
+function resize(){W=box.clientWidth;H=box.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();fit()}
+new ResizeObserver(resize).observe(box);resize();
+new IntersectionObserver(e=>vis=e[0].isIntersecting,{rootMargin:'80px'}).observe(box);
+buildMode(0);
+const Lw=new V();let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||document.hidden)return;t+=dt;
+  lens+=(lensT-lens)*Math.min(1,dt*8);gust*=Math.pow(.25,dt);
+  const lt=t*.12;Lw.set(Math.sin(lt)*1.1,.7+.2*Math.sin(lt*1.3),Math.cos(lt*.8)*1.2).normalize();
+  /* скан: 0..1 сверху вниз */
+  phT+=dt;if(phase==='scan'){scanP=Math.min(1,phT/(RM?1.5:5.5));if(scanP>=1){phase='hold';phT=0}}else if(phase==='hold'&&phT>6){phase='fade';phT=0}else if(phase==='fade'&&phT>1){resetScan()}
+  const scanCss=scanP*H;const scanGl=phase==='fade'?0:(H-scanCss)*dpr;
+  ui.scanline.style.transform=`translateY(${scanCss}px)`;ui.scanline.style.opacity=phase==='scan'?1:0;
+  ui.bar.style.transform=`scaleX(${scanP})`;ui.pct.textContent=Math.round(scanP*100)+' %';
+  ui.stat.textContent=phase==='scan'?'Сканирую лист…':phase==='hold'?(MODES[mode].dis?`Найдено очагов: ${found.size}`:'Чисто: болезней не видно'):'Новый кадр…';
+  ui.frame.textContent=`Кадр ${String(frameN).padStart(4,'0')} · 4056×3040 · ISO 200`;
+  root.rotation.y=Math.sin(t*.18)*.12;root.rotation.x=Math.sin(t*.13)*.04;
+  leaves.forEach(lf=>{const u=lf.userData.u;u.uT.value=t;u.uGust.value=gust;u.uScan.value=scanGl;u.uLens.value=lens;u.uLight.value.copy(Lw);
+    const sp=lf.userData.spots;u.uCount.value=sp.length;const grow=RM?1:clamp((t-born)/24);sp.forEach((s,i)=>u.uSpots.value[i].set(s.u,s.v,s.r*(.6+.4*grow),0))});
+  scene.updateMatrixWorld();camera.updateMatrixWorld();
+  /* рамки находок */
+  const M=MODES[mode];const all=allSpots();
+  all.forEach((x,i)=>{const p=leafPos(x.lf,x.s.u,x.s.v,t).project(camera);const sx=(p.x+1)/2*W,sy=(1-p.y)/2*H;
+    const edge=leafPos(x.lf,x.s.u+x.s.r/x.lf.userData.u.uW.value*1.3,x.s.v,t).project(camera);const rad=Math.max(22,Math.abs((edge.x-p.x)/2*W)*1.15);
+    if(phase!=='fade'&&scanCss>sy&&!found.has(x.key)){found.add(x.key);renderList()}
+    const show=found.has(x.key)&&phase!=='fade';let el=boxEls[x.key];const c=(M.conf[i]??.6)+Math.sin(frameN*1.7+i)*.02;
+    if(show&&!el){el=boxEls[x.key]=document.createElement('div');el.className='fbox';el.innerHTML='<span></span>';boxesEl.appendChild(el)}
+    if(el){if(!show){el.remove();delete boxEls[x.key]}else{el.style.transform=`translate(${sx-rad}px,${sy-rad}px)`;el.classList.toggle('r',sx+rad+150>W);el.classList.toggle('b',sy-rad<40);el.style.width=el.style.height=rad*2+'px';const tx=`${M.dis}? ${Math.round(c*100)} %`;if(el.firstChild.textContent!==tx)el.firstChild.textContent=tx}}});
+  renderer.render(scene,camera)}
+requestAnimationFrame(frame);
+}
+
+try{initRobot()}catch(e){console.error('robot',e);$('#fb').hidden=false}
+try{initLeaf()}catch(e){console.error('leaf',e)}
+</script>
+<script>addEventListener('load',()=>setTimeout(()=>{if(!window.__3d){document.getElementById('fb').hidden=false;var b=document.getElementById('leafbox');if(b)b.classList.add('nogl')}},4000))</script>
+
+</body>
+</html>
