@@ -83,9 +83,11 @@ p{margin:0}
 .scrollhint i{width:22px;height:36px;border:2px solid #9fbea8;border-radius:12px;position:relative;flex:none}
 .scrollhint i::after{content:'';position:absolute;left:50%;top:7px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:var(--leaf);animation:wheel 1.6s infinite}
 @keyframes wheel{to{transform:translateY(10px);opacity:0}}
-.fin{position:absolute;left:max(5vw,16px);top:50%;transform:translateY(-40%);width:min(420px,40vw);z-index:4;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
+.fin{position:absolute;left:max(5vw,16px);top:50%;transform:translateY(-40%);width:min(420px,40vw,340px + 4vw);z-index:4;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
 .fin.show{opacity:1;transform:translateY(-50%);pointer-events:auto}
 .fin h2{font-size:clamp(30px,3.4vw,50px);color:#fff;margin:16px 0 14px;line-height:1.02}
+.fin h2,.fin p,.cap h3,.cap p{text-shadow:0 2px 18px #071c14,0 0 2px #071c14}
+@media(min-width:761px) and (max-width:1200px){.fin h2{font-size:clamp(24px,3vw,34px)}.fin p{font-size:15px}.fin,.cap{background:#071c14c4;border:1px solid #ffffff1a;border-radius:24px;padding:20px 22px;backdrop-filter:blur(8px)}}
 .fin p{color:#c3d6c8;margin-bottom:24px}
 .fin .ctas{justify-content:flex-start}
 #spin{display:none}@media(pointer:coarse){#spin{display:inline-flex}}
@@ -165,6 +167,12 @@ p{margin:0}
 .lab-grid{grid-template-areas:'a b' 'c c'}
 .lab-grid>.lw:nth-child(1){grid-area:a}.lab-grid>.lw:nth-child(2){grid-area:b}.lab-grid>.lw:nth-child(3){grid-area:c}
 @media(max-width:1000px){.lab-grid{grid-template-areas:none}.lab-grid>.lw{grid-area:auto!important}}
+
+/* живые листья в карточках болезней */
+.front .lv{position:relative;flex:1;min-height:0}
+.front .lv svg{position:absolute;inset:0;width:100%;height:100%}
+.front .lv canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s}
+.front .lv.live canvas{opacity:1}
 
 /* бегущие строки */
 .mwrap{overflow:hidden;position:relative;z-index:3;padding-block:34px 30px;margin-block:-34px -30px;pointer-events:none}
@@ -351,7 +359,7 @@ input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;bac
 .stack small{display:block;color:var(--mute);font-weight:500;font-size:12px}
 
 footer{background:var(--night);color:#c9dccd;overflow:hidden}
-.fbig{font:800 clamp(72px,17vw,280px)/.85 Unbounded,sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:2px var(--leaf);margin:0 0 30px;white-space:nowrap}
+.fbig{font:800 clamp(48px,14vw,260px)/.9 Unbounded,sans-serif;letter-spacing:-.01em;color:transparent;-webkit-text-stroke:2px var(--leaf);margin:0 0 30px;white-space:nowrap;display:block;width:max-content;max-width:100%;paint-order:stroke}
 .frow{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;border-top:1px solid #ffffff1f;padding-top:22px;font-size:15px}
 .frow nav{display:flex;flex-wrap:wrap;gap:6px 22px}
 .frow a{text-decoration:none;color:#e6f2e8}
@@ -567,6 +575,7 @@ safe('nav',()=>{const nav=$('#nav');const f=()=>nav.classList.toggle('solid',scr
   const A=['Видит','Думает','Подсказывает','Поливает','Заряжается сам','Бережёт урожай'];$('#mq1').innerHTML=[...A,...A].map(t=>`<span>${t}</span>`).join('');
   const B=['Влажность почвы','Температура почвы','Кислотность pH','Азот N','Воздух в теплице','Камера листьев','Фитофтороз','Мучнистая роса','Пятнистость','Автополив','Команды от сервера','Django REST API'];$('#mq2').innerHTML=[...B,...B].map(t=>`<span>${t}</span>`).join('')});
 
+safe('fit',()=>{const f=$('.fbig');if(!f)return;const fit=()=>{f.style.fontSize='';const w=f.parentElement.clientWidth,sw=f.scrollWidth;if(sw>w)f.style.fontSize=(parseFloat(getComputedStyle(f).fontSize)*w/sw*.98)+'px'};fit();addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(fit)});
 safe('gsap',()=>{
   const mg=$('#mega');mg.innerHTML=[...'FarmCare'].map((c,i)=>`<span class="ch${i>=4?' c':''}" aria-hidden="true">${c}</span>`).join('');
   if(!window.gsap||!window.ScrollTrigger||RM)return;gsap.registerPlugin(ScrollTrigger);
@@ -576,7 +585,7 @@ safe('gsap',()=>{
   $$('.rv,.lw,.node,.flip,.step,.nums > div,.sside,.leafbox').forEach(el=>gsap.from(el,{y:40,opacity:.35,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 94%'}}));
   gsap.from('.big',{scale:.86,opacity:.4,scrollTrigger:{trigger:'#problem',start:'top 85%',end:'top 35%',scrub:true}});
   gsap.fromTo('#roadfill',{scaleY:.05},{scaleY:1,ease:'none',scrollTrigger:{trigger:'#road',start:'top 75%',end:'bottom 60%',scrub:true}});
-  gsap.from('.fbig',{xPercent:-12,scrollTrigger:{trigger:'footer',start:'top bottom',end:'bottom bottom',scrub:true}});
+  gsap.from('.fbig',{yPercent:40,opacity:0,ease:'none',scrollTrigger:{trigger:'footer',start:'top bottom',end:'bottom bottom',scrub:true}});
 });
 
 /* ---------- счётчики ---------- */
@@ -656,7 +665,7 @@ safe('dis',()=>{const leaf=(n,c,rx,ry)=>{seed=n*13+3;let s='';for(let i=0;i<n;i+
   const D=[['Фитофтороз','самая опасная',leaf(6,'#6b3a1f',6,5),'Бурые расплывчатые пятна на листьях и плодах, снизу листа белёсый налёт.','Высокая влажность, прохладные ночи, вода на листьях.','Удалить поражённые листья, снизить влажность до 60 %, обработать фунгицидом.'],
    ['Мучнистая роса','любит застой воздуха',leaf(5,'#f4f4ee',10,7),'Белый мучнистый налёт пятнами на верхней стороне листа, лист желтеет.','Перепады температуры, загущённые посадки, плохое проветривание.','Проветривать теплицу, убрать больные листья, препараты на основе серы.'],
    ['Пятнистость','начинается снизу',leaf(9,'#c8452c',4,4),'Мелкие круглые пятна с тёмной каймой на нижних листьях.','Полив по листьям, капли влаги на листве, тесная посадка.','Поливать под корень, удалить нижние листья, медьсодержащие препараты.']];
-  $('#discards').innerHTML=D.map(([n,s,p,a,b,c])=>`<div class="flip" tabindex="0" role="button" aria-label="${n}: перевернуть карточку"><div class="in"><div class="face front">${p}<div><h3>${n}</h3><small>${s}</small></div></div><div class="face back"><h3>${n}</h3><dl><dt>Признаки</dt><dd>${a}</dd><dt>Когда появляется</dt><dd>${b}</dd><dt>Что делать</dt><dd>${c}</dd></dl></div></div></div>`).join('');
+  $('#discards').innerHTML=D.map(([n,s,p,a,b,c],i)=>`<div class="flip" tabindex="0" role="button" aria-label="${n}: перевернуть карточку"><div class="in"><div class="face front"><div class="lv">${p}<canvas class="dleaf" data-d="${i}" aria-hidden="true"></canvas></div><div><h3>${n}</h3><small>${s}</small></div></div><div class="face back"><h3>${n}</h3><dl><dt>Признаки</dt><dd>${a}</dd><dt>Когда появляется</dt><dd>${b}</dd><dt>Что делать</dt><dd>${c}</dd></dl></div></div></div>`).join('');
   $$('.flip').forEach(f=>{f.onclick=()=>f.classList.toggle('on');f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.classList.toggle('on')}}})});
 
 /* ---------- наклон телефонов и магнитная кнопка ---------- */
@@ -886,13 +895,13 @@ STEP('Провода и шлейфы','Силовые провода от бат
 /* 12. Борта */
 STEP('Борта корпуса с вентиляцией','Защищают электронику от брызг при поливе. Прорези выпускают тепло от драйверов.',[0,0,1],1.6);
 const skirtG=geo('skirt',()=>{const s=new THREE.Shape();s.moveTo(-1.62,-.27);s.lineTo(1.62,-.27);s.lineTo(1.62,.2);s.quadraticCurveTo(1.62,.27,1.55,.27);s.lineTo(-1.55,.27);s.quadraticCurveTo(-1.62,.27,-1.62,.2);s.lineTo(-1.62,-.27);
-  for(let i=0;i<8;i++){const h=new THREE.Path(),x=.55+i*.12;h.moveTo(x-.025,-.12);h.lineTo(x-.025,.12);h.absarc(x,.12,.025,PI,0,true);h.lineTo(x+.025,-.12);h.absarc(x,-.12,.025,0,PI,true);s.holes.push(h)}
+  for(let i=0;i<6;i++){const h=new THREE.Path(),x=.78+i*.12;h.moveTo(x-.025,-.12);h.lineTo(x-.025,.12);h.absarc(x,.12,.025,PI,0,true);h.lineTo(x+.025,-.12);h.absarc(x,-.12,.025,0,PI,true);s.holes.push(h)}
   return new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2})});
 const decal=ctex(1024,200,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#0b2a1f';g.font='800 112px Unbounded,Onest,Arial';g.fillText('FarmCare',10,128);g.fillStyle='#4f8f2a';g.font='800 56px Unbounded,Onest,Arial';g.fillText('R1',650,128);g.fillStyle='#53695c';g.font='600 30px Onest,Arial';g.fillText('GREENHOUSE INSPECTION ROBOT',14,180)});
 const decalM=std(0xffffff,{map:decal,transparent:true,roughness:.4,polygonOffset:true,polygonOffsetFactor:-2});
 [1,-1].forEach(sz=>{const g=grp(-.125,1.05,sz*1.15,0,sz>0?0:PI,0);g.add(mk(skirtG,MAT.shell,0,0,0));g.add(B(3.24,.05,.012,MAT.lime,0,-.24,.04));
-  g.add(mk(geo('decalP',()=>new THREE.PlaneGeometry(1.45,.285)),decalM,-.75,.02,.045));
-  [-1.5,-.2,1.5].forEach(x=>[-.18,.18].forEach(y=>{const b=buttonHead(.8);b.position.set(x,y,.04);b.rotation.x=PI/2;g.add(b)}));
+  g.add(mk(geo('decalP',()=>new THREE.PlaneGeometry(1.2,.235)),decalM,-.1,.03,.045));
+  [-1.5,1.5].forEach(x=>[-.18,.18].forEach(y=>{const b=buttonHead(.8);b.position.set(x,y,.04);b.rotation.x=PI/2;g.add(b)}));
   PIECE(g,[0,.2,sz],1.8)});
 
 /* 13. Нос */
@@ -1052,11 +1061,11 @@ hotEls.forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();const [
 document.addEventListener('click',e=>{if(openHot&&!e.target.closest('.hot,.hcard')){openHot=null;hcard.hidden=true;hotEls.forEach(x=>x.classList.remove('on'))}});
 let interact=false;const spinBtn=$('#spin');
 spinBtn?.addEventListener('click',()=>{interact=!interact;sticky.classList.toggle('interact',interact);spinBtn.textContent=interact?'Готово':'Покрутить 360°'});
-const zoomBy=f=>{const d=camera.position.clone().sub(controls.target);const l=clamp(d.length()*f,7,22);camera.position.copy(controls.target).add(d.setLength(l))};
+let orbitBase=12;const zoomBy=f=>{const d=camera.position.clone().sub(controls.target);const l=clamp(d.length()*f,orbitBase*.75,orbitBase*1.6);camera.position.copy(controls.target).add(d.setLength(l))};
 $('#zin')?.addEventListener('click',()=>zoomBy(.85));$('#zout')?.addEventListener('click',()=>zoomBy(1.18));
 
 /* ---------- размер и прогресс ---------- */
-function resize(){W=sticky.clientWidth;H=sticky.clientHeight;aspect=W/H;renderer.setSize(W,H,false);camera.aspect=aspect;camera.fov=aspect<1?34:30;camera.updateProjectionMatrix();layoutStarts()}
+let panelR=0,panelB=0,distK=1,wideL=false;function resize(){W=sticky.clientWidth;H=sticky.clientHeight;aspect=W/H;wideL=aspect>1.15&&W>760;panelR=wideL?Math.max(16,W*.05)+Math.min(420,W*.4,340+W*.04)+28:0;panelB=wideL?0:Math.max(capEl.offsetHeight,fin.offsetHeight)+32;distK=wideL?clamp(W*.74/(W-panelR),1,2.4):clamp(H*.7/(H-panelB),1,2.2);renderer.setSize(W,H,false);camera.aspect=aspect;camera.fov=aspect<1?34:30;camera.updateProjectionMatrix();layoutStarts()}
 new ResizeObserver(resize).observe(sticky);resize();
 const prog=()=>{const r=stage.getBoundingClientRect(),vh=innerHeight;return clamp(-r.top/(r.height-vh))};
 let Ps=prog(),vis=true,orbit=false;
@@ -1087,12 +1096,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   /* камера */
   const pose=camPoseAt(Ps,time,active?active.center:null);
   const wantOrbit=Ps>.93;
-  if(wantOrbit&&!orbit){orbit=true;controls.target.copy(lookCur);controls.enabled=true;controls.autoRotate=!RM;sticky.classList.add('orbiting')}
+  if(wantOrbit&&!orbit){orbit=true;controls.target.copy(lookCur);orbitBase=camera.position.distanceTo(lookCur);controls.enabled=true;controls.autoRotate=!RM;sticky.classList.add('orbiting')}
   if(!wantOrbit&&orbit){orbit=false;controls.enabled=false;controls.autoRotate=false;sticky.classList.remove('orbiting','interact');interact=false;if(spinBtn)spinBtn.textContent='Покрутить 360°';hcard.hidden=true;openHot=null}
   if(orbit){if(!controls.autoRotate&&!RM&&performance.now()-lastTouch>5000)controls.autoRotate=true;controls.update();lookCur.copy(controls.target);camCur.copy(camera.position)}
-  else{const kk=Math.min(1,dt*4);camCur.lerp(pose.pos,kk);lookCur.lerp(pose.look,kk);camera.position.copy(camCur);camera.lookAt(lookCur)}
+  else{const kk=Math.min(1,dt*4);pose.pos.sub(pose.look).multiplyScalar(1+(distK-1)*pose.h).add(pose.look);camCur.lerp(pose.pos,kk);lookCur.lerp(pose.look,kk);camera.position.copy(camCur);camera.lookAt(lookCur)}
   /* смещение кадра: робот правее подписи на широком экране */
-  const wide=aspect>1.15;const tx=wide?-W*.13*pose.h:0,ty=wide?0:H*.12*pose.h*(1-pose.fin*.4);offX+=(tx-offX)*Math.min(1,dt*4);offY+=(ty-offY)*Math.min(1,dt*4);
+  const wide=wideL;const tx=wide?-panelR/2*pose.h:0,ty=wide?0:panelB/2*pose.h;offX+=(tx-offX)*Math.min(1,dt*4);offY+=(ty-offY)*Math.min(1,dt*4);
   camera.setViewOffset(W,H,offX,offY,W,H);
   /* оживление */
   const on=clamp((Ps-.84)/.05);fin.classList.toggle('show',Ps>.9);sticky.classList.toggle('done',Ps>.9);
@@ -1178,6 +1187,8 @@ void main(){vec2 uv=vUv;float cx=(uv.x-.5)*2.,v=uv.y;float X=cx*uW*.5,Y=v*uL;
   if(uType<.5){float n=smoothstep(.72,.5,d),soak=smoothstep(1.,.72,d)*(1.-n),halo=smoothstep(1.5,.95,d)*(1.-n-soak);
    vec3 nc=mix(vec3(.16,.11,.05),vec3(.3,.22,.09),fbm(uv*50.+float(i)))*(.8+.2*sin(d*28.));
    col=mix(col,vec3(.42,.46,.08)*(.8+.3*n2),halo*.8);col=mix(col,vec3(.17,.2,.09),soak*.85);col=mix(col,nc,n);nec=max(nec,n);dm=max(dm,smoothstep(1.5,.6,d));}
+  else if(uType>1.5){float n=smoothstep(.55,.4,d),rg=smoothstep(.85,.55,d)*(1.-n),halo=smoothstep(1.6,.9,d)*(1.-n-rg);
+   col=mix(col,vec3(.5,.52,.1)*(.85+.3*n2),halo*.7);col=mix(col,vec3(.17,.09,.04),rg*.95);col=mix(col,vec3(.55,.48,.36)*(.85+.2*n2),n);nec=max(nec,max(n,rg));dm=max(dm,smoothstep(1.5,.6,d));}
   else{float pch=smoothstep(1.1,.55,d);float pw=smoothstep(.38,.72,fbm(uv*70.+float(i)*3.)+.25*pch);float yel=smoothstep(1.5,.9,d);
    col=mix(col,col*vec3(1.35,1.3,.55),yel*.55);col=mix(col,vec3(.9,.92,.86)*(.85+.25*n2),pch*(.45+.55*pw));nec=max(nec,pch*.5);dm=max(dm,smoothstep(1.4,.6,d));}}
  /* свет */
@@ -1269,6 +1280,33 @@ function resize(){W=box.clientWidth;H=box.clientHeight;renderer.setSize(W,H,fals
 new ResizeObserver(resize).observe(box);resize();
 new IntersectionObserver(e=>vis=e[0].isIntersecting,{rootMargin:'80px'}).observe(box);
 buildMode(0);
+/* ---------- живые листья в карточках болезней ---------- */
+(function cards(){const cvs=$$('.dleaf');if(!cvs.length)return;let rr;try{rr=new THREE.WebGLRenderer({antialias:true,alpha:true});if(!rr.getContext())throw 0}catch(e){return}
+  rr.setPixelRatio(1);rr.outputColorSpace=THREE.SRGBColorSpace;rr.toneMapping=THREE.ACESFilmicToneMapping;
+  const SP=[[{u:.62,v:.55,r:.3},{u:.38,v:.32,r:.22},{u:.45,v:.8,r:.16}],[{u:.4,v:.62,r:.3},{u:.62,v:.4,r:.26},{u:.55,v:.78,r:.2},{u:.35,v:.3,r:.18}],
+    [{u:.38,v:.3,r:.1},{u:.6,v:.38,r:.09},{u:.46,v:.52,r:.11},{u:.65,v:.6,r:.09},{u:.34,v:.64,r:.1},{u:.55,v:.76,r:.08}]];
+  const items=cvs.map((c,i)=>{const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,50);
+    const st=stem([[-2.2,-3.4,-.3],[-1.2,-2.1,-.1],[-.35,-1.15,0]],.06);sc.add(st);sc.add(new THREE.HemisphereLight(0xeafff0,0x0b2a1f,.9));const dl=new THREE.DirectionalLight(0xfff1dc,1.4);dl.position.set(-3,4,6);sc.add(dl);
+    const lf=leafMesh({shape:0,L:3.1,W:1.85,curl:.36,droop:.22,wind:.08,phase:i*2.1,seed:.21+i*.31,type:i,spots:SP[i].slice(0,6)});lf.position.set(-.35,-1.15,.05);lf.rotation.set(-.32,.12,-.62);sc.add(lf);
+    const bk=leafMesh({shape:0,L:2.4,W:1.4,curl:.3,droop:.3,wind:.1,phase:3+i,seed:.7+i*.1,dim:.38});bk.position.set(1.6,-2.2,-2.4);bk.rotation.set(-.5,-.4,.5);sc.add(bk);
+    const bk2=leafMesh({shape:0,L:2,W:1.2,curl:.3,droop:.3,wind:.1,phase:5+i,seed:.4+i*.1,dim:.3});bk2.position.set(-2.6,.6,-2.8);bk2.rotation.set(-.4,.4,-1.1);sc.add(bk2);
+    cam.position.set(.1,.25,6.9);cam.lookAt(.1,.2,0);
+    [lf,bk,bk2].forEach(m=>{m.userData.u.uScan.value=-4000});
+    const g=c.getContext('2d');const card=c.closest('.flip');let gust=0,lastP=null;
+    card.addEventListener('pointermove',e=>{if(lastP)gust=Math.min(1.6,gust+Math.hypot(e.clientX-lastP[0],e.clientY-lastP[1])*.006);lastP=[e.clientX,e.clientY]});card.addEventListener('pointerleave',()=>lastP=null);
+    const it={c,g,sc,cam,lf,leaves:[lf,bk,bk2],vis:false,get gust(){return gust},decay(dt){gust*=Math.pow(.3,dt)}};
+    new IntersectionObserver(e=>it.vis=e[0].isIntersecting,{rootMargin:'60px'}).observe(c);c.parentElement.classList.add('live');return it});
+  const L=new V();let tt=0,lastT=performance.now(),W0=0,H0=0;
+  function cf(now){requestAnimationFrame(cf);const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(document.hidden)return;tt+=dt;
+    items.forEach((it,i)=>{if(!it.vis)return;const w=it.c.clientWidth,h=it.c.clientHeight;if(!w||!h)return;const pr=Math.min(devicePixelRatio,1.5);const cw=Math.round(w*pr),ch=Math.round(h*pr);
+      if(it.c.width!==cw||it.c.height!==ch){it.c.width=cw;it.c.height=ch}if(W0!==cw||H0!==ch){W0=cw;H0=ch;rr.setSize(cw,ch,false)}
+      it.cam.aspect=w/h;it.cam.updateProjectionMatrix();const lt=tt*.15+i*1.7;L.set(Math.sin(lt)*1.1,.8+.2*Math.sin(lt*1.4),Math.cos(lt*.8)*1.1+.3).normalize();it.decay(dt);
+      it.leaves.forEach(m=>{const u=m.userData.u;u.uT.value=tt;u.uGust.value=it.gust;u.uLight.value.copy(L);u.uLens.value=0;const sp=m.userData.spots;u.uCount.value=sp.length;sp.forEach((s,k)=>u.uSpots.value[k].set(s.u,s.v,s.r*(.9+.1*Math.sin(tt*.4+k)),0))});
+      it.sc.rotation.z=Math.sin(tt*.2+i)*.03;rr.render(it.sc,it.cam);
+      const gr=it.g.createRadialGradient(cw*.7,ch*.2,0,cw*.5,ch*.5,Math.max(cw,ch)*.8);gr.addColorStop(0,'#1d5435');gr.addColorStop(.55,'#0e3020');gr.addColorStop(1,'#071c14');it.g.fillStyle=gr;it.g.fillRect(0,0,cw,ch);
+      it.g.globalAlpha=.18;it.g.fillStyle='#c4ef4f';[[.82,.18,.09],[.15,.78,.06],[.9,.7,.05]].forEach(([x,y,r],k)=>{it.g.beginPath();it.g.arc(cw*x+Math.sin(tt*.3+k)*8,ch*y,Math.max(cw,ch)*r,0,7);it.g.filter='blur(12px)';it.g.fill()});it.g.filter='none';it.g.globalAlpha=1;
+      it.g.drawImage(rr.domElement,0,0)})}
+  requestAnimationFrame(cf)})();
 const Lw=new V();let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||document.hidden)return;t+=dt;
   lens+=(lensT-lens)*Math.min(1,dt*8);gust*=Math.pow(.25,dt);
